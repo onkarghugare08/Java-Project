@@ -1,99 +1,70 @@
-<%-- 
+<%--
     Document   : clothlisting
-    Created on : 18 Jan, 2024, 7:39:45 PM
     Author     : Onkar
 --%>
-
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <title>clothes donate</title>
-        <link rel="stylesheet" href="bootstrap.css"/>
-        <script src="validation.js"></script>
-        <style>
-            body
-            {
-                background-color: lightblue;
-            }
-            .jumbotron
-            {
-                width:45%;
-                margin: auto auto auto auto;
-                background-color: lightgoldenrodyellow;
-                border-radius: 20px;
-                margin-top: 10px;
-                box-shadow: 0px 0px 5px 5px black;
-                
-            }
-              label
-            {
-              color:#273746; 
-              font-weight: bold;
-            }
-            h1
-            {
-                 margin-top: -30px;
-                font-size: 40px;
-            }
-            .container
-            {
-                margin-top: -5px;
-            }
-        </style>
-    </head>
-    <body>
-        <%@include file="User_Header.jsp" %>
-        <div class="container">
-            <form action="Clothes_listing" method="POST">
-            <div class="jumbotron">
-                <h1 style="text-align: center">Clothes Donation Form</h1>
-                <hr>
-                
-                <br>
-                <div class="row">
-                    <div class="col-sm-12">
-                        <label>Full Name</label> 
-                        <input type="text" name="txt_name" class="form-control" placeholder="Enter name" onkeypress="javascript:return isString(event)" required/>
-                    </div>
-                </div>
-                <br>
-                <div class="row">
-                    <div class="col-sm-12">
-                        <label>Type of clothes</label><br>
-                        <input type="checkbox" name="checkbox" value="Mens"/>Men's</br>
-                        <input type="checkbox" name="checkbox" value="All"/>All</br>
-                         <input type="checkbox" name="checkbox" value="Childrens"/>Children's</br>
-                    </div>
-                </div>
-                <br>
-                <div class="row">
-                    <div class="col-sm-6">
-                        <label>Clothing items</label>
-                        <input type="text" name="txt_item" class="form-control" placeholder="Enter clothes items" onkeypress="javascript:return isString(event)" required/>
-                    </div>
-                    <div class="col-sm-6">
-                        <label>Quantity</label>
-                        <input type="text"name="txt_qun" class="form-control" placeholder="Enter Quantity"  required/>
-                    </div>
-                </div>
-                <br>
-                <div class="row">
-                    <div class="col-sm-5">
-                        <label>Condition of clothes</label><br>
-                        <input type="checkbox" name="txt_check" value="New"/>New</br>
-                        <input type="checkbox" name="txt_check" value="Gently Used"/>Gently Used</br>
-                         <input type="checkbox" name="txt_check" value="Well-Worn"/>Well-Worn</br> 
-                    </div>
-                    <div class="col-sm-7">
-                        <label>Addtional Details</label>
-                        <textarea rows="3" class="form-control" name="txt_add" placeholder="Enter details" onkeypress="javascript:return isString(event)" required></textarea>
-                    </div>
-                </div>
-                </br>
-                   <input type="submit" name="btn_save" value="Submit" class="btn btn-primary btn-lg btn-block"/>
-            </div>
-            </form>    
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Donate clothes | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
+</head>
+<body>
+<div class="app">
+    <%@include file="/WEB-INF/jspf/donor_sidebar.jspf" %>
+    <main class="app-main" id="main">
+        <div class="page-head">
+            <h1>Donate clothes</h1>
+            <p>Clean clothes in wearable condition help the most. Next, you&rsquo;ll pick a time for us to collect them.</p>
         </div>
-    </body>
+
+        <form class="panel narrow" action="Clothes_listing" method="POST">
+                <%= csrfInput(session) %>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="txt_name">Your name <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_name" name="txt_name" maxlength="50" placeholder="e.g. Sunita Patil" autocomplete="name" required>
+                </div>
+
+                <fieldset class="field">
+                    <legend class="legend">Who are they for?</legend>
+                    <div class="choices">
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Mens"> Men</label>
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Childrens"> Children</label>
+                        <label class="choice"><input type="checkbox" name="checkbox" value="All"> Everyone</label>
+                    </div>
+                </fieldset>
+
+                <div class="field two-thirds">
+                    <label for="txt_item">What clothes are they? <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_item" name="txt_item" maxlength="50" placeholder="e.g. Shirts and sarees" required>
+                </div>
+                <div class="field third">
+                    <label for="txt_qun">How many pieces? <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_qun" name="txt_qun" inputmode="numeric" placeholder="e.g. 12" onkeypress="return isNumber(event)" required>
+                </div>
+
+                <fieldset class="field">
+                    <legend class="legend">Condition</legend>
+                    <div class="choices">
+                        <label class="choice"><input type="checkbox" name="txt_check" value="New"> New</label>
+                        <label class="choice"><input type="checkbox" name="txt_check" value="Gently Used"> Gently used</label>
+                        <label class="choice"><input type="checkbox" name="txt_check" value="Well-Worn"> Well-worn</label>
+                    </div>
+                </fieldset>
+
+                <div class="field">
+                    <label for="txt_add">Anything we should know? <span class="req" aria-hidden="true">*</span></label>
+                    <textarea id="txt_add" name="txt_add" maxlength="100" rows="3" placeholder="Sizes and colours" required></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" name="btn_save" value="Submit">List these clothes</button>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
 </html>

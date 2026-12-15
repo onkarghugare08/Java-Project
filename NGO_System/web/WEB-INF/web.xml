@@ -1,52 +1,91 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <web-app version="3.1" xmlns="http://xmlns.jcp.org/xml/ns/javaee" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://xmlns.jcp.org/xml/ns/javaee http://xmlns.jcp.org/xml/ns/javaee/web-app_3_1.xsd">
+
+    <display-name>Save Poor</display-name>
+
+    <!-- ===================== Settings: change these for your server =====================
+         Database: PostgreSQL. Create it with datebase/NGO.sql (psql -U postgres -f NGO.sql). -->
+    <context-param>
+        <param-name>db.url</param-name>
+        <param-value>jdbc:postgresql://localhost:5432/ngo_system?stringtype=unspecified</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.user</param-name>
+        <param-value>postgres</param-value>
+    </context-param>
+    <context-param>
+        <param-name>db.password</param-name>
+        <param-value>postgres</param-value>
+    </context-param>
+
+    <!-- Staff sign-in. The hash below is for the old password "1234": change it.
+         New hash:  java -cp build/web/WEB-INF/classes ngo.Passwords "your new password" -->
+    <context-param>
+        <param-name>admin.email</param-name>
+        <param-value>admin@gmail.com</param-value>
+    </context-param>
+    <context-param>
+        <param-name>admin.passwordHash</param-name>
+        <param-value>pbkdf2$120000$Sa2Ilmu9kNh79rl55SY7gA==$iCWVcQ/obh9852yIya3r9qytjkkpjj8r4CGhFJo38sY=</param-value>
+    </context-param>
+
+    <!-- The NGO's own UPI ID that donations are paid to, e.g. savepoor@sbi.
+         Leave empty until you have one: the payment page then says online giving is off. -->
+    <context-param>
+        <param-name>ngo.upiId</param-name>
+        <param-value></param-value>
+    </context-param>
+
+    <!-- ===================== Security filter ===================== -->
+    <filter>
+        <filter-name>AuthFilter</filter-name>
+        <filter-class>ngo.AuthFilter</filter-class>
+    </filter>
+    <filter-mapping>
+        <filter-name>AuthFilter</filter-name>
+        <url-pattern>/*</url-pattern>
+    </filter-mapping>
+
+    <!-- ===================== Servlets ===================== -->
     <servlet>
         <servlet-name>Registration</servlet-name>
-        <servlet-class>Registration</servlet-class>
+        <servlet-class>ngo.Registration</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Login</servlet-name>
-        <servlet-class>Login</servlet-class>
+        <servlet-class>ngo.Login</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>UserLogin</servlet-name>
+        <servlet-class>ngo.UserLogin</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Food_Listing</servlet-name>
-        <servlet-class>Food_Listing</servlet-class>
-    </servlet>
-    <servlet>
-        <servlet-name>Pickup_food</servlet-name>
-        <servlet-class>Pickup_food</servlet-class>
-    </servlet>
-    <servlet>
-        <servlet-name>Clothes</servlet-name>
-        <servlet-class>Clothes_listing</servlet-class>
+        <servlet-class>ngo.Food_Listing</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Clothes_listing</servlet-name>
-        <servlet-class>Clothes_listing</servlet-class>
+        <servlet-class>ngo.Clothes_listing</servlet-class>
+    </servlet>
+    <servlet>
+        <servlet-name>Pickup_food</servlet-name>
+        <servlet-class>ngo.Pickup_food</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Pickup_clothes</servlet-name>
-        <servlet-class>Pickup_clothes</servlet-class>
+        <servlet-class>ngo.Pickup_clothes</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Notification</servlet-name>
-        <servlet-class>Notification</servlet-class>
-    </servlet>
-    <servlet>
-        <servlet-name>Feedback</servlet-name>
-        <servlet-class>Feedback</servlet-class>
+        <servlet-class>ngo.Notification</servlet-class>
     </servlet>
     <servlet>
         <servlet-name>Feedback_user</servlet-name>
-        <servlet-class>Feedback_user</servlet-class>
+        <servlet-class>ngo.Feedback_user</servlet-class>
     </servlet>
     <servlet>
-        <servlet-name>User_login</servlet-name>
-        <servlet-class>User_login</servlet-class>
-    </servlet>
-    <servlet>
-        <servlet-name>User_login_new</servlet-name>
-        <servlet-class>User_login_new</servlet-class>
+        <servlet-name>Payment_Page</servlet-name>
+        <servlet-class>ngo.Payment_Page</servlet-class>
     </servlet>
     <servlet-mapping>
         <servlet-name>Registration</servlet-name>
@@ -57,20 +96,20 @@
         <url-pattern>/Login</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
+        <servlet-name>UserLogin</servlet-name>
+        <url-pattern>/UserLogin</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
         <servlet-name>Food_Listing</servlet-name>
         <url-pattern>/Food_Listing</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
-        <servlet-name>Pickup_food</servlet-name>
-        <url-pattern>/Pickup_food</url-pattern>
-    </servlet-mapping>
-    <servlet-mapping>
-        <servlet-name>Clothes</servlet-name>
-        <url-pattern>/Clothes</url-pattern>
-    </servlet-mapping>
-    <servlet-mapping>
         <servlet-name>Clothes_listing</servlet-name>
         <url-pattern>/Clothes_listing</url-pattern>
+    </servlet-mapping>
+    <servlet-mapping>
+        <servlet-name>Pickup_food</servlet-name>
+        <url-pattern>/Pickup_food</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
         <servlet-name>Pickup_clothes</servlet-name>
@@ -81,24 +120,32 @@
         <url-pattern>/Notification</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
-        <servlet-name>Feedback</servlet-name>
-        <url-pattern>/Feedback</url-pattern>
-    </servlet-mapping>
-    <servlet-mapping>
         <servlet-name>Feedback_user</servlet-name>
         <url-pattern>/Feedback_user</url-pattern>
     </servlet-mapping>
     <servlet-mapping>
-        <servlet-name>User_login</servlet-name>
-        <url-pattern>/User_login</url-pattern>
+        <servlet-name>Payment_Page</servlet-name>
+        <url-pattern>/Payment_Page</url-pattern>
     </servlet-mapping>
-    <servlet-mapping>
-        <servlet-name>User_login_new</servlet-name>
-        <url-pattern>/User_login_new</url-pattern>
-    </servlet-mapping>
+
     <session-config>
-        <session-timeout>
-            30
-        </session-timeout>
+        <session-timeout>30</session-timeout>
+        <cookie-config>
+            <http-only>true</http-only>
+        </cookie-config>
+        <tracking-mode>COOKIE</tracking-mode>
     </session-config>
+
+    <welcome-file-list>
+        <welcome-file>index.html</welcome-file>
+    </welcome-file-list>
+
+    <error-page>
+        <error-code>404</error-code>
+        <location>/error.jsp</location>
+    </error-page>
+    <error-page>
+        <error-code>500</error-code>
+        <location>/error.jsp</location>
+    </error-page>
 </web-app>

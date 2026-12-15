@@ -1,0 +1,74 @@
+<%--
+    Document   : admin_sidebar (included by every Admin_* page)
+    Sidebar for NGO staff, with a live count for each list.
+    Statically included inside <div class="app">.
+    Author     : Onkar
+--%>
+<%!
+    private String adminNav(String current, String page) {
+        return current.equals("/" + page) ? " aria-current=\"page\"" : "";
+    }
+
+    private int adminCount(java.sql.Statement s, String table) {
+        try {
+            java.sql.ResultSet r = s.executeQuery("select count(*) from " + table);
+            return r.next() ? r.getInt(1) : -1;
+        } catch (Exception e) {
+            return -1;
+        }
+    }
+
+    private String adminBadge(int n) {
+        return n < 0 ? "" : "<span class=\"badge\">" + n + "</span>";
+    }
+%>
+<%
+    String adminPath = request.getServletPath();
+    int cntFood = -1, cntFoodPickup = -1, cntClothes = -1, cntClothesPickup = -1, cntNotes = -1, cntFeedback = -1, cntPayments = -1;
+    java.sql.Connection hdrCn = null;
+    try {
+        hdrCn = ngo.Db.open(application);
+        java.sql.Statement hdrSt = hdrCn.createStatement();
+        cntFood = adminCount(hdrSt, "food");
+        cntFoodPickup = adminCount(hdrSt, "pickup_food");
+        cntClothes = adminCount(hdrSt, "clothes");
+        cntClothesPickup = adminCount(hdrSt, "pickup_clothes");
+        cntNotes = adminCount(hdrSt, "notification");
+        cntFeedback = adminCount(hdrSt, "feedback");
+        cntPayments = adminCount(hdrSt, "payment where status='pledged'");
+    } catch (Exception hdrEx) {
+        // Counts are optional; the page itself reports database errors.
+    } finally {
+        if (hdrCn != null) { try { hdrCn.close(); } catch (Exception ignore) { } }
+    }
+%>
+<a class="skip-link" href="#main">Skip to content</a>
+<%@include file="/WEB-INF/jspf/flash.jspf" %>
+<header class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+        <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="app-nav">Menu</button>
+    </div>
+    <div class="toran" aria-hidden="true"></div>
+    <p class="sidebar-role">Staff dashboard</p>
+    <nav class="app-nav" id="app-nav" aria-label="Staff menu">
+        <p class="nav-group">Food</p>
+        <a href="Admin_Foodlisting_view.jsp"<%= adminNav(adminPath, "Admin_Foodlisting_view.jsp") %>>Donations <%= adminBadge(cntFood) %></a>
+        <a href="Admin_Pickupfood.view.jsp"<%= adminNav(adminPath, "Admin_Pickupfood.view.jsp") %>>Pickups <%= adminBadge(cntFoodPickup) %></a>
+
+        <p class="nav-group">Clothes</p>
+        <a href="Admin_Clothlisting_view.jsp"<%= adminNav(adminPath, "Admin_Clothlisting_view.jsp") %>>Donations <%= adminBadge(cntClothes) %></a>
+        <a href="Admin_Pickupclothes.view.jsp"<%= adminNav(adminPath, "Admin_Pickupclothes.view.jsp") %>>Pickups <%= adminBadge(cntClothesPickup) %></a>
+
+        <p class="nav-group">Money</p>
+        <a href="Admin_Payments_view.jsp"<%= adminNav(adminPath, "Admin_Payments_view.jsp") %>>UPI gifts to check <%= adminBadge(cntPayments) %></a>
+
+        <p class="nav-group">Messages</p>
+        <a href="Admin_Notification_view.jsp"<%= adminNav(adminPath, "Admin_Notification_view.jsp") %>>Thank-you notes <%= adminBadge(cntNotes) %></a>
+        <a href="Admin_Feedback_view.jsp"<%= adminNav(adminPath, "Admin_Feedback_view.jsp") %>>Feedback <%= adminBadge(cntFeedback) %></a>
+    </nav>
+    <div class="sidebar-foot">
+        <strong>NGO staff</strong>
+        <a href="logout.jsp">Sign out</a>
+    </div>
+</header>

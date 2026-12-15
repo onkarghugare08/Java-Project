@@ -1,0 +1,47 @@
+<%--
+    Document   : donor_sidebar (included by every donor page)
+    Sidebar for signed-in donors. Statically included inside <div class="app">.
+    Author     : Onkar
+--%>
+<%!
+    private String donorNav(String current, String page) {
+        return current.equals("/" + page) ? " aria-current=\"page\"" : "";
+    }
+%>
+<%
+    String donorPath = request.getServletPath();
+    Object donorName = session.getAttribute("name");
+%>
+<a class="skip-link" href="#main">Skip to content</a>
+<%@include file="/WEB-INF/jspf/flash.jspf" %>
+<header class="sidebar" id="sidebar">
+    <div class="sidebar-top">
+        <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+        <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="app-nav">Menu</button>
+    </div>
+    <div class="toran" aria-hidden="true"></div>
+    <nav class="app-nav" id="app-nav" aria-label="Donor menu">
+        <p class="nav-group">Give</p>
+        <a href="food_listing.jsp"<%= donorNav(donorPath, "food_listing.jsp") %>>Donate food</a>
+        <a href="clothlisting.jsp"<%= donorNav(donorPath, "clothlisting.jsp") %>>Donate clothes</a>
+        <a href="User_payment.jsp"<%= donorNav(donorPath, "User_payment.jsp") %>>Give money</a>
+
+        <p class="nav-group">Pickups</p>
+        <a href="pickup_food.jsp"<%= donorNav(donorPath, "pickup_food.jsp") %>>Book a food pickup</a>
+        <a href="clothes_pickup.jsp"<%= donorNav(donorPath, "clothes_pickup.jsp") %>>Book a clothes pickup</a>
+
+        <p class="nav-group">My donations</p>
+        <a href="User_Foodlist.jsp"<%= donorNav(donorPath, "User_Foodlist.jsp") %>>Food I&rsquo;ve listed</a>
+        <a href="User_ClothListing.jsp"<%= donorNav(donorPath, "User_ClothListing.jsp") %>>Clothes I&rsquo;ve listed</a>
+
+        <p class="nav-group">Stay in touch</p>
+        <a href="notification.jsp"<%= donorNav(donorPath, "notification.jsp") %>>Send a thank-you note</a>
+        <a href="feedback.jsp"<%= donorNav(donorPath, "feedback.jsp") %>>Share feedback</a>
+    </nav>
+    <div class="sidebar-foot">
+        <% if (donorName != null) { %>
+            Signed in as <strong><%= esc(donorName) %></strong>
+        <% } %>
+        <a href="logout.jsp">Sign out</a>
+    </div>
+</header>

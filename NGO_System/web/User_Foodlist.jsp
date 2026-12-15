@@ -1,109 +1,99 @@
-<%-- 
+<%--
     Document   : User_Foodlist
-    Created on : 21 Mar, 2024, 8:03:20 AM
     Author     : Onkar
 --%>
-
-<%@page import="java.sql.ResultSet"%>
-<%@page import="java.sql.DriverManager"%>
-<%@page import="java.sql.Statement"%>
 <%@page import="java.sql.Connection"%>
+<%@page import="java.sql.PreparedStatement"%>
+<%@page import="java.sql.ResultSet"%>
+<%@page import="ngo.Auth"%>
+<%@page import="ngo.Db"%>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <title>Admin Food</title>
-        <link rel="stylesheet" href="bootstrap.css"/>
-        <style>
-            .container
-            {
-                margin-top: 40px;
-                margin-right: 20px;
-            }
-            .jumbotron
-            {
-                margin: auto auto auto auto;
-                width: 130%;
-                margin-left: -150px;
-                box-shadow: 0px 0px 5px 5px black;
-                
-            }
-        </style>
-    </head>
-    <body>
-        <%@include file="User_Header.jsp" %>
-        <div class="container">
-        <div class="jumbotron">
-            <table class="table">
-  <thead class="thead-dark">
-      <b> <center><h3>FOOD</h3></center></b>
-	<br>
-    <tr>
-        <th scope="col">Sr.No</th>
-      <th scope="col">Full name</th>
-      <th scope="col">Food item</th>
-       <th scope="col">Type of food</th>
-      <th scope="col">Quantity</th>
-      <th scope="col">Expiry date</th>
-       <th scope="col">Action</th>
-    </tr>
-  </thead>
-  <tbody>
-    <%
-      Connection cn=null;
-    Statement st=null;
-    
- try
-        {
-            Class.forName("com.mysql.jdbc.Driver");
-            cn=DriverManager.getConnection("jdbc:mysql://localhost:3306/NGO_system","root","root");
-           st=cn.createStatement();
-           String sql="select * from food where contact='"+session.getAttribute("contact")+"'";
-           ResultSet rs=st.executeQuery(sql);
-           while(rs.next())
-           {
-           
-           
-      %>
-    <tr>
-        <form action="Food_Listing" method="POST">
-       <td><%=rs.getString("s_id")%>
-           <input type="hidden" name="txt_id" value="<%=rs.getString("s_id")%>"/>
-       </td>
-       <td>
-          <input type="text" name="txt_name" value="<%=rs.getString("fullname")%>"/>
-      </td>
-      <td>
-          <input type="text" name="txt_food" value="<%=rs.getString("item")%>"/>
-      </td>
-      <td>
-          <input type="text" name="checkbox" value="<%=rs.getString("typefood")%>"/>
-      </td>
-      <td>
-          <input type="text" name="txt_num" value="<%=rs.getString("qun")%>"/>
-      </td>
-      <td>
-          <input type="text" name="txt_date" value="<%=rs.getString("expi_date")%>"/>
-      </td>
-      <td>
-       <input type="submit" name="btn_save" value="Update" class="btn btn-primary "/>
-       <input type="submit" name="btn_save" value="Delete" class="btn btn-secondary "/>
-      </td>
-        </form>
-    </tr>
-     <%
-     }
-        }catch(Exception ex)
-        {
-           
-        }
-     %>
-
-  </tbody>
-</table>
-
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Food I&rsquo;ve listed | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
+</head>
+<body>
+<div class="app">
+    <%@include file="/WEB-INF/jspf/donor_sidebar.jspf" %>
+    <main class="app-main" id="main">
+        <div class="page-head">
+            <h1>Food I&rsquo;ve listed</h1>
+            <p>Fix a mistake by editing the row and choosing Save.</p>
         </div>
-        </div>    
-    </body>
+
+        <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+          <tr>
+            <th scope="col">No.</th>
+            <th scope="col">Donor</th>
+            <th scope="col">Food</th>
+            <th scope="col">Type</th>
+            <th scope="col">Servings</th>
+            <th scope="col">Good until</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+          </thead>
+          <tbody>
+<%
+    int rows = 0;
+    String loadError = null;
+    try (Connection cn = Db.open(application);
+         PreparedStatement ps = cn.prepareStatement("select * from food where contact=? order by s_id desc")) {
+        ps.setString(1, Auth.donorContact(session));
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                rows++;
+                String rowId = rs.getString("s_id");
+                String formId = "row-" + esc(rowId);
+%>
+          <tr>
+            <td class="cell-id"><%= esc(rowId) %></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="txt_name" value="<%= esc(rs.getString("fullname")) %>" aria-label="Donor, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="txt_food" value="<%= esc(rs.getString("item")) %>" aria-label="Food, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="checkbox" value="<%= esc(rs.getString("typefood")) %>" aria-label="Type, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input short" form="<%= formId %>" type="text" name="txt_num" value="<%= esc(rs.getString("qun")) %>" aria-label="Servings, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="txt_date" value="<%= esc(rs.getString("expi_date")) %>" aria-label="Good until, row <%= esc(rowId) %>"></td>
+            <td class="row-actions">
+                <form id="<%= formId %>" action="Food_Listing" method="POST">
+                    <%= csrfInput(session) %>
+                    <input type="hidden" name="txt_id" value="<%= esc(rowId) %>">
+                    <button type="submit" class="btn btn-sm btn-quiet" name="btn_save" value="Update">Save</button>
+                    <button type="submit" class="btn btn-sm btn-danger" name="btn_save" value="Delete" data-confirm="Delete this food donation? This can&#39;t be undone.">Delete</button>
+                </form>
+            </td>
+          </tr>
+<%
+            }
+        }
+    } catch (Exception ex) {
+        application.log("Could not load User_Foodlist", ex);
+        loadError = String.valueOf(ex.getMessage());
+    }
+    if (loadError != null) {
+%>
+          <tr class="empty error">
+            <td colspan="7">
+                <p>This list couldn&rsquo;t be loaded. Check that PostgreSQL is running and that the ngo_system database exists (datebase/NGO.sql).</p>
+                <p class="help">Details: <%= esc(loadError) %></p>
+            </td>
+          </tr>
+<%  } else if (rows == 0) { %>
+          <tr class="empty">
+            <td colspan="7">
+                <p>You haven&rsquo;t listed any food yet.</p>
+                <a class="btn btn-primary" href="food_listing.jsp">Donate food</a>
+            </td>
+          </tr>
+<%  } %>
+          </tbody>
+        </table>
+        </div>
+    <p class="table-note">Changes are saved one row at a time.</p>
+    </main>
+</div>
+</body>
 </html>

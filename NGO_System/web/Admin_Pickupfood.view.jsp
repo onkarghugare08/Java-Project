@@ -1,96 +1,97 @@
-<%@page import="java.sql.ResultSet"%>
-<%@page import="java.sql.DriverManager"%>
-<%@page import="java.sql.Statement"%>
+<%--
+    Document   : Admin_Pickupfood.view
+    Author     : Onkar
+--%>
 <%@page import="java.sql.Connection"%>
+<%@page import="java.sql.PreparedStatement"%>
+<%@page import="java.sql.ResultSet"%>
+<%@page import="ngo.Auth"%>
+<%@page import="ngo.Db"%>
 <%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <title>Admin pickupfood</title>
-        <link rel="stylesheet" href="bootstrap.css"/>
-        <style>
-            .container
-            {
-                margin-top: 40px;
-            }
-            .jumbotron
-            {
-                width:110%;
-                box-shadow: 0px 0px 5px 5px black;
-            }
-        </style>
-    </head>
-    <body>
-        
-        <%@include file="Admin_Header.jsp" %>
-        <div class="container">
-        <div class="jumbotron">
-            <table class="table">
-  <thead class="thead-dark">
-      <b> <center><h3>PICKUP FOOD</h3></center></b>
-	<br>
-    <tr>
-      <th scope="col">Sr.No</th>
-      <th scope="col">Fullname</th>
-      <th scope="col">Date</th>
-      <th scope="col">Time</th>
-      <th scope="col">Address</th>
-      <th scope="col">Action</th>
-    </tr>
-  </thead>
-  <tbody>
-    <%
-      Connection cn=null;
-    Statement st=null;
-    
- try
-        {
-            Class.forName("com.mysql.jdbc.Driver");
-            cn=DriverManager.getConnection("jdbc:mysql://localhost:3306/NGO_system","root","root");
-           st=cn.createStatement();
-           String sql="select * from pickup_food;";
-           ResultSet rs=st.executeQuery(sql);
-           while(rs.next())
-           {
-           
-           
-      %>
-    <tr>
-        <form action="Pickup_food" method="POST">
-     <td><%=rs.getString("s_id")%>
-         <input type="hidden" name="txt_id"  value="<%=rs.getString("s_id")%>"/>
-     </td>
-      <td>
-          <input type="text" name="txt_name"  value="<%=rs.getString("fullname")%>"/>
-      </td>
-      <td>
-          <input type="text" name="txt_date" value="<%=rs.getString("dat")%>"/>
-      </td>
-      <td>
-          <input type="text"  name="txt_time" value="<%=rs.getString("tim")%>"/>
-      </td>
-      <td>
-          <input type="text" name="txt_address"  value="<%=rs.getString("address")%>"/>
-      </td>
-      <td>
-          <input type="submit" name="btn_save" value="Update" class="btn btn-primary "/>
-       <input type="submit" name="btn_save" value="Delete" class="btn btn-secondary "/>
-      </td>
-        </form>
-    </tr>
-     <%
-     }
-        }catch(Exception ex)
-        {
-           
-        }
-     %>
-
-  </tbody>
-</table>
-
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Food pickups | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
+</head>
+<body>
+<div class="app">
+    <%@include file="/WEB-INF/jspf/admin_sidebar.jspf" %>
+    <main class="app-main" id="main">
+        <div class="page-head">
+            <h1>Food pickups</h1>
+            <p>Pickups donors have booked. Call the donor before you go, and change the time here if you reschedule.</p>
         </div>
-        </div>    
-    </body>
+
+        <div class="table-wrap">
+        <table class="data-table">
+          <thead>
+          <tr>
+            <th scope="col">No.</th>
+            <th scope="col">Donor</th>
+            <th scope="col">Phone</th>
+            <th scope="col">Date</th>
+            <th scope="col">Time</th>
+            <th scope="col">Address</th>
+            <th scope="col"><span class="visually-hidden">Actions</span></th>
+          </tr>
+          </thead>
+          <tbody>
+<%
+    int rows = 0;
+    String loadError = null;
+    try (Connection cn = Db.open(application);
+         PreparedStatement ps = cn.prepareStatement("select * from pickup_food order by dat, tim")) {
+        try (ResultSet rs = ps.executeQuery()) {
+            while (rs.next()) {
+                rows++;
+                String rowId = rs.getString("s_id");
+                String formId = "row-" + esc(rowId);
+%>
+          <tr>
+            <td class="cell-id"><%= esc(rowId) %></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="txt_name" value="<%= esc(rs.getString("fullname")) %>" aria-label="Donor, row <%= esc(rowId) %>"></td>
+            <td><a href="tel:<%= esc(rs.getString("contact")) %>"><%= esc(rs.getString("contact")) %></a></td>
+            <td><input class="cell-input" form="<%= formId %>" type="text" name="txt_date" value="<%= esc(rs.getString("dat")) %>" aria-label="Date, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input short" form="<%= formId %>" type="text" name="txt_time" value="<%= esc(rs.getString("tim")) %>" aria-label="Time, row <%= esc(rowId) %>"></td>
+            <td><input class="cell-input long" form="<%= formId %>" type="text" name="txt_address" value="<%= esc(rs.getString("address")) %>" aria-label="Address, row <%= esc(rowId) %>"></td>
+            <td class="row-actions">
+                <form id="<%= formId %>" action="Pickup_food" method="POST">
+                    <%= csrfInput(session) %>
+                    <input type="hidden" name="txt_id" value="<%= esc(rowId) %>">
+                    <button type="submit" class="btn btn-sm btn-quiet" name="btn_save" value="Update">Save</button>
+                    <button type="submit" class="btn btn-sm btn-danger" name="btn_save" value="Delete" data-confirm="Delete this pickup? This can&#39;t be undone.">Delete</button>
+                </form>
+            </td>
+          </tr>
+<%
+            }
+        }
+    } catch (Exception ex) {
+        application.log("Could not load Admin_Pickupfood.view", ex);
+        loadError = String.valueOf(ex.getMessage());
+    }
+    if (loadError != null) {
+%>
+          <tr class="empty error">
+            <td colspan="7">
+                <p>This list couldn&rsquo;t be loaded. Check that PostgreSQL is running and that the ngo_system database exists (datebase/NGO.sql).</p>
+                <p class="help">Details: <%= esc(loadError) %></p>
+            </td>
+          </tr>
+<%  } else if (rows == 0) { %>
+          <tr class="empty">
+            <td colspan="7">
+                <p>No food pickups are booked.</p>
+            </td>
+          </tr>
+<%  } %>
+          </tbody>
+        </table>
+        </div>
+    <p class="table-note">Changes are saved one row at a time.</p>
+    </main>
+</div>
+</body>
 </html>

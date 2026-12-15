@@ -1,0 +1,13 @@
+<%-- One-time message left by a servlet (saved, deleted, error...). Shown once, then cleared. --%>
+<%
+    Object flashMsg = session.getAttribute(ngo.Auth.FLASH);
+    if (flashMsg != null) {
+        boolean flashError = "error".equals(session.getAttribute(ngo.Auth.FLASH_KIND));
+        session.removeAttribute(ngo.Auth.FLASH);
+        session.removeAttribute(ngo.Auth.FLASH_KIND);
+%>
+<div class="flash <%= flashError ? "flash-error" : "flash-ok" %>" role="<%= flashError ? "alert" : "status" %>">
+    <p><%= esc(flashMsg) %></p>
+    <button type="button" class="flash-close" aria-label="Dismiss message">&times;</button>
+</div>
+<%  } %>

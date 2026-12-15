@@ -1,0 +1,39 @@
+<%-- Shared <head> links and helpers. Statically included by every JSP page. --%>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="assets/images/logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600..800&family=Hind:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="assets/css/savepoor.css">
+<script src="validation.js"></script>
+<script src="assets/js/savepoor.js" defer></script>
+<%!
+    /** Escape a database value before writing it into HTML or an attribute. */
+    private static String esc(Object value) {
+        if (value == null) return "";
+        String s = value.toString();
+        StringBuilder out = new StringBuilder(s.length());
+        for (int i = 0; i < s.length(); i++) {
+            char c = s.charAt(i);
+            switch (c) {
+                case '&': out.append("&amp;"); break;
+                case '<': out.append("&lt;"); break;
+                case '>': out.append("&gt;"); break;
+                case '"': out.append("&quot;"); break;
+                case '\'': out.append("&#39;"); break;
+                default: out.append(c);
+            }
+        }
+        return out.toString();
+    }
+
+    /** Hidden field carrying the session's CSRF token. Put one in every form. */
+    private static String csrfInput(javax.servlet.http.HttpSession s) {
+        return "<input type=\"hidden\" name=\"csrf\" value=\"" + ngo.Auth.csrfToken(s) + "\">";
+    }
+
+    /** Today's date as yyyy-MM-dd, used as the earliest pickup / expiry date. */
+    private static String today() {
+        return new java.text.SimpleDateFormat("yyyy-MM-dd").format(new java.util.Date());
+    }
+%>

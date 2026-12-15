@@ -1,84 +1,51 @@
-<%-- 
+<%--
     Document   : pickup_food
-    Created on : 15 Jan, 2024, 4:14:21 PM
     Author     : Onkar
 --%>
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Food Pickup Form</title>
-    <link rel="stylesheet" href="bootstrap.css"/>
-    <script src="validation.js"></script>
-    <style>
-        body {
-            
-             background-color: lightblue;
-            
-        }
-        .jumbotron
-        {
-            margin: auto auto auto auto;
-            width: 45%;
-            background-color: lightgoldenrodyellow;
-            box-shadow: 0px 0px 5px 5px black;
-            border-radius: 20px;
-        } 
-        .container
-        {
-            margin-top: 10px;
-        }
-        label
-        {
-            font-weight: bold;
-        }
-        h1
-        {
-            margin-top: -15px;
-        }
-    </style>
+    <title>Book a food pickup | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
 </head>
 <body>
-     <%@include file="User_Header.jsp" %>
-    <div class="container">
-        <form action="Pickup_food" method="POST">
-        <div class="jumbotron">
-            <h1 style="text-align: center">Pickup Forms Food</h1>
-            <hr>
-            <div class="row">
-                <div class="col-sm-12">
-                  
-                    <label> Full Name</label>
-                    <input type="text" name="txt_name" placeholder="Enter your name" class="form-control" onkeypress="javasctript:return isString(event)" required=""/>
-                </div>
-            </div>
-            </br>
-            <div class="row">
-                <div class="col-sm-12">
-                    <label>Preferred Date</label>
-                    <input type="date" name="txt_date" class="form-control" min="2024-01-01" max="2025-12-31" required/>
-                </div>
-            </div>
-            </br>
-             <div class="row">
-                <div class="col-sm-12">
-                    <label>Preferred Time</label>
-                    <input type="time" name="txt_time" class="form-control" required/>
-                </div>
-            </div>
-            </br>
-            <div class="row">
-                <div class="col-sm-12">
-                    <label>Address</label>
-                    <textarea rows="3" class="form-control" name="txt_address" placeholder="Enter your address"  onkeypress="javasctript:return isAlphanumric(event)" required></textarea>
-                </div>
-            </div>
-            </br>
-            <input type="submit" name="btn_save" value="Donate" class="btn btn-primary btn-lg btn-block"/>
-              
+<div class="app">
+    <%@include file="/WEB-INF/jspf/donor_sidebar.jspf" %>
+    <main class="app-main" id="main">
+        <div class="page-head">
+            <h1>Book a food pickup</h1>
+            <p>Choose when a volunteer can collect your food. Cooked food is best picked up within a few hours.</p>
         </div>
-        </form>>     
-    </div>
-  </body>
-</html> 
+
+        <form class="panel narrow" action="Pickup_food" method="POST">
+                <%= csrfInput(session) %>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="txt_name">Your name <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_name" name="txt_name" maxlength="50" placeholder="e.g. Sunita Patil" autocomplete="name" required>
+                </div>
+                <div class="field half">
+                    <label for="txt_date">Pickup date <span class="req" aria-hidden="true">*</span></label>
+                    <input type="date" id="txt_date" name="txt_date" min="<%= today() %>" required>
+                </div>
+                <div class="field half">
+                    <label for="txt_time">Pickup time <span class="req" aria-hidden="true">*</span></label>
+                    <input type="time" id="txt_time" name="txt_time" required>
+                    <p class="help">Volunteers collect between 9 am and 6 pm.</p>
+                </div>
+                <div class="field">
+                    <label for="txt_address">Pickup address <span class="req" aria-hidden="true">*</span></label>
+                    <textarea id="txt_address" name="txt_address" maxlength="100" rows="3" placeholder="House no. and street near a landmark" autocomplete="street-address" required></textarea>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" name="btn_save" value="Donate">Book pickup</button>
+                </div>
+            </div>
+        </form>
+    </main>
+</div>
+</body>
+</html>

@@ -1,73 +1,51 @@
-<%-- 
-    Document   : login 
+<%--
+    Document   : User_login
     Created on : 10 Jan, 2024, 7:59:58 PM
     Author     : Onkar
 --%>
-
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <title>login form</title>
-        <link rel="stylesheet"  href="bootstrap.css"/>
-        <script src="validation.js"></script>
-        <style>
-            body
-            {
-                background-color: lightblue;
-            }
-            .jumbotron
-            {
-                width: 30%;
-                background-color: lightgoldenrodyellow;
-                margin: auto auto auto auto;
-                margin-top: 130px;
-                border-radius: 20px;
-                 box-shadow: 0px 0px 5px 5px black;
-            }
-            h1
-            {
-                font-size: 40px;
-                margin-top: -30px;
-            }
-            label
-            {
-                font-weight: bold;
-            }
-            a
-            {
-                font-weight: bold;
-            }
-        </style>
-    </head>
-    <body>
-        <form action="UserLogin" method="POST">
-        <div class="jumbotron">
-            <h1 style="text-align: center">Login form</h1>
-            <hr>
-            <div class="row">
-                <div class="col-sm-12">
-                    <label>Email<span style="color:red">*</span></label>
-                     <input type="email" name="txt_email" placeholder="Enter your email" class="form-control" required/>
-                </div>
-            </div>
-            </br>
-            <div class="row">
-                <div class="col-sm-12">
-                    <label>Password</label>
-                    <input type="password" name="txt_pass" class="form-control" placeholder="Enter password" onkeypress="javascript:return isNumber(event)"/>
-                </div>
-            </div>
-            </br>
-            <div class="row">
-                <div class="col-sm-12">
-                    <a href="User_registration.jsp">New Member Register Here</a>
-                </div>
-            </div>
-            </br>
-            <input type="submit" name="btn_save" value="Login" class="btn btn-primary btn-lg btn-block"/>
-            
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Sign in to donate | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
+</head>
+<body>
+<div class="auth">
+    <aside class="auth-brand">
+        <div>
+            <div class="toran" aria-hidden="true"></div>
+            <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
         </div>
-        </form>    
-    </body>
+        <div class="auth-pitch">
+            <h1>Good to see you again.</h1>
+            <p>List food or clothes you can spare, pick a time, and a volunteer from Gadhinglaj comes to your door to collect it.</p>
+        </div>
+    </aside>
+
+    <main class="auth-main" id="main">
+        <%@include file="/WEB-INF/jspf/flash.jspf" %>
+        <form class="auth-form" action="UserLogin" method="POST">
+                <%= csrfInput(session) %>
+            <h2>Sign in to donate</h2>
+            <p class="hint">Use the email you registered with.</p>
+            <div class="form-grid">
+                <div class="field">
+                    <label for="txt_email">Email <span class="req" aria-hidden="true">*</span></label>
+                    <input type="email" id="txt_email" name="txt_email" maxlength="50" placeholder="you@example.com" autocomplete="username" required>
+                </div>
+                <div class="field">
+                    <label for="txt_pass">Password <span class="req" aria-hidden="true">*</span></label>
+                    <input type="password" id="txt_pass" name="txt_pass" autocomplete="current-password" required>
+                </div>
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-leaf btn-block" name="btn_save" value="Login">Sign in</button>
+                </div>
+            </div>
+            <p class="auth-switch">New to Save Poor? <a href="User_registration.jsp">Create a donor account</a></p>
+        </form>
+    </main>
+</div>
+</body>
 </html>

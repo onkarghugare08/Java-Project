@@ -1,93 +1,62 @@
-
-<%-- 
+<%--
     Document   : food_listing
     Created on : 12 Jan, 2024, 7:29:18 PM
     Author     : Onkar
 --%>
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
 <!DOCTYPE html>
-<html>
-    <head>
-        <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
-        <title>Food Listing</title>
-        <link rel="stylesheet" href="bootstrap.css"/>
-        <script src="validation.js"></script>
-        <style>
-            body
-            {
-                background-color: lightblue;
-            }
-            .jumbotron
-            {
-                width:50%;
-                margin: auto auto auto auto;
-                background-color: lightgoldenrodyellow;
-                border-radius: 20px;
-                margin-top: 10px;
-                box-shadow: 0px 0px 5px 5px black;
-                
-            }
-            h1
-            {
-                margin-top: -10px;
-                font-size: 40px;
-            }
-            .container
-            {
-                margin-top: 5px;
-            }
-            label
-            {
-                font-size: 16px;
-                font-weight: bold;
-            }
-        </style>
-    </head>
-    <body>
-        <%@include file="User_Header.jsp" %>
-        <div class="container">
-          <form action="Food_Listing" method="POST">
-            <div class="jumbotron">
-                <h1 style="text-align: center">Food Donation Form</h1>
-                <hr>
-                 
-                <div class="row">
-                    <div class="col-sm-6">
-                       <label>Full Name</label>
-                       <input type="text" name="txt_name" class="form-control" placeholder="Enter your name" onkeypress="javascript:return isString(event)" required/>
-                    </div>
-                    <div class="col-sm-6">
-                       <label>Food items</label>
-                        <input type="text" name="txt_food" class="form-control" placeholder="Enter items"onkeypress="javascript:return isString(event)"/>
-                    </div>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Donate food | Save Poor</title>
+    <%@include file="/WEB-INF/jspf/head.jspf" %>
+</head>
+<body>
+<div class="app">
+    <%@include file="/WEB-INF/jspf/donor_sidebar.jspf" %>
+    <main class="app-main" id="main">
+        <div class="page-head">
+            <h1>Donate food</h1>
+            <p>Tell us what you have to give. Next, you&rsquo;ll pick a time for our volunteers to collect it.</p>
+        </div>
+
+        <form class="panel narrow" action="Food_Listing" method="POST">
+                <%= csrfInput(session) %>
+            <div class="form-grid">
+                <div class="field half">
+                    <label for="txt_name">Your name <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_name" name="txt_name" maxlength="50" placeholder="e.g. Sunita Patil" autocomplete="name" required>
                 </div>
-                </br>
-                <div class="row>"
-                    <div class="col-sm-6">
-                        <label>Type of Food</label></br>
-                         <input type="checkbox" name="checkbox" value="Veg"/>Veg</br>
-                        <input type="checkbox" name="checkbox" value=" Non-veg"/> Non-veg</br>
-                         <input type="checkbox" name="checkbox" value=" Packed"/>Packed</br>
-                        <input type="checkbox" name="checkbox" value="Fresh"/>Fresh</br>
-                    </div>
-                     </br>
-                <div class="row">
-                    <div class="col-sm-8">
-                        <label>Quantity</label>
-                        <input type="text" name="txt_num" class="form-control" placeholder="Enter Quantity"  required/>
-                    </div>
+                <div class="field half">
+                    <label for="txt_food">What food is it?</label>
+                    <input type="text" id="txt_food" name="txt_food" maxlength="50" placeholder="e.g. Rice and dal">
                 </div>
-                    </br>
-                     <div class="row">
-                         <div class="col-sm-12">
-                             <label>Expiry Date</label>
-                             <input type="date" name="txt_date" class="form-control" min="2023-10-1" max="2024-10-1" required/>
-                         </div>
-                    </div> 
-                    </br>
-                   <input type="submit" name="btn_save" value="Submit" class="btn btn-primary btn-lg btn-block"/>
-                 
+
+                <fieldset class="field">
+                    <legend class="legend">Type of food</legend>
+                    <div class="choices">
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Veg"> Veg</label>
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Non-veg"> Non-veg</label>
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Packed"> Packed</label>
+                        <label class="choice"><input type="checkbox" name="checkbox" value="Fresh"> Freshly cooked</label>
+                    </div>
+                </fieldset>
+
+                <div class="field half">
+                    <label for="txt_num">How many servings? <span class="req" aria-hidden="true">*</span></label>
+                    <input type="text" id="txt_num" name="txt_num" inputmode="numeric" placeholder="e.g. 25" onkeypress="return isNumber(event)" required>
+                </div>
+                <div class="field half">
+                    <label for="txt_date">Good until <span class="req" aria-hidden="true">*</span></label>
+                    <input type="date" id="txt_date" name="txt_date" min="<%= today() %>" required>
+                </div>
+
+                <div class="form-actions">
+                    <button type="submit" class="btn btn-primary" name="btn_save" value="Submit">List this food</button>
+                </div>
             </div>
-         </form>   
-            </div>
-        </body>
+        </form>
+    </main>
+</div>
+</body>
 </html>
