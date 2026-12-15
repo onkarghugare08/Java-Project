@@ -1,5 +1,7 @@
 # Save Poor: food and clothes donation platform
 
+![Java](https://img.shields.io/badge/Java-8%2B-orange) ![Servlets/JSP](https://img.shields.io/badge/Servlets%20%2F%20JSP-3.1-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12%2B-336791) ![Tomcat](https://img.shields.io/badge/Tomcat-9-yellow)
+
 A web app for a small NGO in Gadhinglaj. Donors list spare food and clothes and book a pickup, and NGO staff manage pickups from a dashboard.
 
 Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
@@ -7,6 +9,26 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 > **Portfolio project.** This is not a live service. Payments run in demo mode, and no real money is taken.
 
 ![Home page](docs/screenshots/home.png)
+
+## At a glance
+
+- **Full-stack Java web app:** 17 servlets and helper classes, 24 JSP pages and 8 PostgreSQL tables
+- **Two roles with separate dashboards:** donors manage their own listings, and staff manage every donation, pickup and payment
+- **Built with security in mind:** a deny-by-default auth filter, PBKDF2 password hashing, CSRF tokens, prepared statements, escaped output and security headers (see [Security](#security))
+- **Migrated from MySQL to PostgreSQL** and given a redesigned interface
+- **No frameworks:** routing, sessions, auth and database access are written directly against the Servlet API and JDBC, so they show how a Java web app works without Spring
+
+## What this project shows
+
+| Skill | Where to look |
+|---|---|
+| Servlet request handling and sign-in | `src/java/ngo/Login.java`, `UserLogin.java`, `Registration.java` |
+| Sessions, CSRF tokens and flash messages | `src/java/ngo/Auth.java` |
+| Access control through a servlet filter | `src/java/ngo/AuthFilter.java` |
+| Secure password storage | `src/java/ngo/Passwords.java` (PBKDF2-HMAC-SHA256, salted) |
+| JDBC and SQL schema design | `src/java/ngo/Db.java`, `datebase/NGO.sql` |
+| Server-rendered UI with shared layout fragments | `web/*.jsp`, `web/WEB-INF/jspf/` |
+| Configuration kept out of the code | `web/WEB-INF/web.xml` |
 
 ## Features
 
@@ -110,6 +132,13 @@ You can also open `NGO_System` in NetBeans and run it there.
 | `ngo.paymentDemo` | `true` simulates the UPI payment step while `ngo.upiId` is empty |
 | `ngo.stories` | YouTube videos for the home page, one per line: `https://youtu.be/ID \| Title` |
 
+## What I'd build next
+
+- Automated tests: JUnit for `Passwords` and `Auth`, and integration tests for the servlets
+- A Maven or Gradle build to replace the manual `javac` steps
+- Docker Compose, so Tomcat and PostgreSQL start with one command
+- A live deployment with a real payment gateway in place of demo mode
+
 ## Author
 
-Built by Onkar Ghugare as a Java web development project.
+Built by **Onkar Ghugare** as a Java web development project. GitHub: [@onkarghugare08](https://github.com/onkarghugare08)
