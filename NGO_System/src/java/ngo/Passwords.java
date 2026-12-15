@@ -78,11 +78,24 @@ public final class Passwords {
         }
     }
 
-    public static void main(String[] args) {
-        if (args.length != 1) {
-            System.err.println("Usage: java ngo.Passwords \"password\"");
+    /**
+     * Prints a hash for a password given as the only argument, or read from
+     * standard input when there is no argument (so it doesn't appear in the
+     * process list or shell history).
+     */
+    public static void main(String[] args) throws java.io.IOException {
+        String password;
+        if (args.length == 1) {
+            password = args[0];
+        } else {
+            java.io.BufferedReader in = new java.io.BufferedReader(
+                    new java.io.InputStreamReader(System.in, java.nio.charset.StandardCharsets.UTF_8));
+            password = in.readLine();
+        }
+        if (password == null || password.isEmpty()) {
+            System.err.println("Usage: java ngo.Passwords \"password\"   (or pipe the password on stdin)");
             System.exit(1);
         }
-        System.out.println(hash(args[0]));
+        System.out.println(hash(password));
     }
 }

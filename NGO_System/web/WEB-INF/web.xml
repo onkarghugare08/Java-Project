@@ -36,6 +36,14 @@
         <param-value></param-value>
     </context-param>
 
+    <!-- Demo mode for portfolio use: while ngo.upiId is empty, the payment screen
+         simulates the UPI hand-off and says clearly that no money is taken.
+         Set to false to show "online payment isn't switched on" instead. -->
+    <context-param>
+        <param-name>ngo.paymentDemo</param-name>
+        <param-value>true</param-value>
+    </context-param>
+
     <!-- ===================== Security filter ===================== -->
     <filter>
         <filter-name>AuthFilter</filter-name>

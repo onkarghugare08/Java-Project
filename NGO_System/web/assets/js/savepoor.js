@@ -18,6 +18,18 @@
     }
   });
 
+  // Demo payment: show the "simulated" confirmation instead of opening a UPI app
+  document.addEventListener('click', function (e) {
+    var btn = e.target.closest('[data-demo-pay-button]');
+    if (!btn) return;
+    var box = btn.closest('[data-demo-pay]');
+    var done = box.parentNode.querySelector('.demo-done');
+    box.hidden = true;
+    done.hidden = false;
+    done.focus && done.setAttribute('tabindex', '-1');
+    done.focus();
+  });
+
   // Ask before deleting a record
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-confirm]');

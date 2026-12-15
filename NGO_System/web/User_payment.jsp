@@ -19,6 +19,8 @@
 <%
     String ngoUpi = application.getInitParameter("ngo.upiId");
     ngoUpi = ngoUpi == null ? "" : ngoUpi.trim();
+    // Demo mode (web.xml: ngo.paymentDemo) only applies while no real UPI ID is set.
+    boolean payDemo = ngoUpi.isEmpty() && "true".equalsIgnoreCase(application.getInitParameter("ngo.paymentDemo"));
 
     // After a pledge, load it (only if it belongs to this donor).
     String pledgeId = request.getParameter("pledge");
@@ -47,6 +49,9 @@
 <div class="app">
     <%@include file="/WEB-INF/jspf/donor_sidebar.jspf" %>
     <main class="app-main" id="main">
+<% if (payDemo) { %>
+        <p class="demo-banner" role="note"><strong>Demo site:</strong> no real money is taken. Payments here are simulated.</p>
+<% } %>
 <% if (pledgeAmount != null) { %>
         <div class="page-head">
             <h1>Finish your gift</h1>
@@ -60,6 +65,12 @@
     %>
             <a class="btn btn-primary" href="<%= esc(link) %>">Open my UPI app</a>
             <p class="help">On a computer? Pay from any UPI app on your phone to <span class="upi-id"><%= esc(ngoUpi) %></span> and add &ldquo;Donation <%= esc(pledgeId) %>&rdquo; as the note.</p>
+    <% } else if (payDemo) { %>
+            <div data-demo-pay>
+                <button type="button" class="btn btn-primary" data-demo-pay-button>Open my UPI app</button>
+                <p class="help">On the live site, this opens the donor&rsquo;s UPI app (Google Pay, PhonePe, Paytm) with the amount filled in.</p>
+            </div>
+            <p class="demo-done" role="status" hidden><strong>Payment simulated.</strong> Gift <%= esc(pledgeId) %> is now waiting for staff to confirm it on the UPI gifts page.</p>
     <% } else { %>
             <p>Online payment isn&rsquo;t switched on yet. We&rsquo;ve saved your pledge, and the team will call you about how to pay.</p>
     <% } %>
