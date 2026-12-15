@@ -612,10 +612,11 @@ fieldset legend { padding: 0; margin-bottom: 0.5rem; }
 
 /* Small status select inside data tables */
 .data-table select.cell-input { min-width: 8rem; padding-right: 1.6rem; }
-.data-table select.status { border-radius: 999px; font-weight: 600; border-color: transparent; }
-.status-pledged { background: var(--haldi); color: #7a5200; }
-.status-received { background: var(--leaf-soft); color: var(--leaf-deep); }
-.status-cancelled { background: #f3e7e6; color: var(--kumkum); }
+.data-table select.status { width: auto; min-width: 0; padding-left: 0.85rem; border-radius: 999px; font-weight: 600; border-color: transparent; }
+/* .data-table prefix: must beat .data-table .cell-input's transparent background, hover included */
+.status-pledged, .data-table select.status-pledged, .data-table select.status-pledged:hover { background: var(--haldi); color: #7a5200; }
+.status-received, .data-table select.status-received, .data-table select.status-received:hover { background: var(--leaf-soft); color: var(--leaf-deep); }
+.status-cancelled, .data-table select.status-cancelled, .data-table select.status-cancelled:hover { background: #f3e7e6; color: var(--kumkum); }
 
 /* Payment hand-off */
 .pay-box { display: grid; gap: 1rem; justify-items: start; }
