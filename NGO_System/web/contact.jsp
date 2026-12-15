@@ -11,9 +11,9 @@
 <header class="site-header">
     <div class="toran" aria-hidden="true"></div>
     <div class="wrap bar">
-        <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+        <a class="brand" href="index.jsp"><img src="assets/images/logo.png" alt=""> Save Poor</a>
         <nav class="site-nav" aria-label="Main">
-            <a href="index.html">Home</a>
+            <a href="index.jsp">Home</a>
             <a href="about.html">About</a>
             <a href="contact.jsp" aria-current="page">Contact</a>
             <a href="User_login.jsp">Sign in</a>

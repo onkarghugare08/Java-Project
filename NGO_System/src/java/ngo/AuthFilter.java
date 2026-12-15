@@ -28,7 +28,7 @@ import javax.servlet.http.HttpSession;
 public class AuthFilter implements Filter {
 
     private static final Set<String> PUBLIC = new HashSet<>(Arrays.asList(
-            "", "/", "/index.html", "/about.html", "/contact.jsp",
+            "", "/", "/index.jsp", "/index.html", "/about.html", "/contact.jsp",
             "/login.jsp", "/User_login.jsp", "/registration.jsp", "/User_registration.jsp",
             "/logout.jsp", "/validation.js", "/error.jsp",
             "/Login", "/UserLogin", "/Registration", "/Feedback_user"));
@@ -116,7 +116,7 @@ public class AuthFilter implements Filter {
             case "/UserLogin": return "User_login.jsp";
             case "/Registration": return "User_registration.jsp";
             case "/Feedback_user": return "contact.jsp";
-            default: return "index.html";
+            default: return "index.jsp";
         }
     }
 

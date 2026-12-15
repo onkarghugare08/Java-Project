@@ -15,7 +15,7 @@
     <aside class="auth-brand">
         <div>
             <div class="toran" aria-hidden="true"></div>
-            <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+            <a class="brand" href="index.jsp"><img src="assets/images/logo.png" alt=""> Save Poor</a>
         </div>
         <div class="auth-pitch">
             <h1>Give from your own doorstep.</h1>
@@ -73,7 +73,7 @@
                 </div>
                 <div class="form-actions">
                     <button type="submit" class="btn btn-leaf" name="btn_save" value="Signup">Create account</button>
-                    <a class="btn btn-quiet" href="index.html">Cancel</a>
+                    <a class="btn btn-quiet" href="index.jsp">Cancel</a>
                 </div>
             </div>
             <p class="auth-switch">Already registered? <a href="User_login.jsp">Sign in</a></p>

@@ -46,7 +46,7 @@
 <%@include file="/WEB-INF/jspf/flash.jspf" %>
 <header class="sidebar" id="sidebar">
     <div class="sidebar-top">
-        <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+        <a class="brand" href="index.jsp"><img src="assets/images/logo.png" alt=""> Save Poor</a>
         <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="app-nav">Menu</button>
     </div>
     <div class="toran" aria-hidden="true"></div>

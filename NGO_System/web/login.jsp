@@ -16,7 +16,7 @@
     <aside class="auth-brand">
         <div>
             <div class="toran" aria-hidden="true"></div>
-            <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+            <a class="brand" href="index.jsp"><img src="assets/images/logo.png" alt=""> Save Poor</a>
         </div>
         <div class="auth-pitch">
             <h1>Today&rsquo;s pickups are waiting.</h1>

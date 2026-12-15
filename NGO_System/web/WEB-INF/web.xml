@@ -36,6 +36,16 @@
         <param-value></param-value>
     </context-param>
 
+    <!-- YouTube videos for the home page's "Stories" section, one per line:
+             https://youtu.be/VIDEO_ID | Title shown under the video
+         Any YouTube watch, share or Shorts link works (up to 6). Leave it empty to hide
+         the section. Use only videos you made or have permission to show. -->
+    <context-param>
+        <param-name>ngo.stories</param-name>
+        <param-value>
+        </param-value>
+    </context-param>
+
     <!-- Demo mode for portfolio use: while ngo.upiId is empty, the payment screen
          simulates the UPI hand-off and says clearly that no money is taken.
          Set to false to show "online payment isn't switched on" instead. -->
@@ -145,7 +155,7 @@
     </session-config>
 
     <welcome-file-list>
-        <welcome-file>index.html</welcome-file>
+        <welcome-file>index.jsp</welcome-file>
     </welcome-file-list>
 
     <error-page>

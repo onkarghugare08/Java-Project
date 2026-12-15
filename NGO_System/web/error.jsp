@@ -24,7 +24,7 @@
 <header class="site-header">
     <div class="toran" aria-hidden="true"></div>
     <div class="wrap bar">
-        <a class="brand" href="index.html"><img src="assets/images/logo.png" alt=""> Save Poor</a>
+        <a class="brand" href="index.jsp"><img src="assets/images/logo.png" alt=""> Save Poor</a>
     </div>
 </header>
 <main id="main" class="page-intro">
@@ -36,7 +36,7 @@
             <h1>Something went wrong</h1>
             <p>The problem is on our side. Try again in a minute, or call +91 72184 38735 if it keeps happening.</p>
         <% } %>
-        <p><a class="btn btn-primary" href="index.html">Go to the home page</a></p>
+        <p><a class="btn btn-primary" href="index.jsp">Go to the home page</a></p>
     </div>
 </main>
 </body>
