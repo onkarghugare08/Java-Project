@@ -59,12 +59,21 @@ class AuthFilterTest {
 
     @Test
     void publicPagesAreOpen() throws Exception {
-        for (String path : new String[] {"/", "/index.jsp", "/login.jsp", "/User_login.jsp", "/contact.jsp"}) {
+        for (String path : new String[] {"/", "/index.jsp", "/login.jsp", "/User_login.jsp", "/contact.jsp", "/health.txt"}) {
             HttpServletRequest req = request("GET", path, null);
             filter.doFilter(req, resp, chain);
             verify(chain).doFilter(req, resp);
         }
         verify(resp, never()).sendRedirect(anyString());
+    }
+
+    @Test
+    void healthCheckDoesNotCreateASession() throws Exception {
+        HttpServletRequest req = request("GET", "/health.txt", null);
+        filter.doFilter(req, resp, chain);
+        verify(chain).doFilter(req, resp);
+        verify(req, never()).getSession(true);
+        verify(req, never()).getSession();
     }
 
     @Test

@@ -109,6 +109,17 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 - Tomcat trusts `X-Forwarded-For` / `X-Forwarded-Proto` from Nginx, so it sees the real client IP and is ready for HTTPS.
 - The JSP pages stay in the backend because Tomcat renders them on the server; the frontend owns everything static.
 
+### Ready for AWS Lambda
+
+The backend image runs unchanged on AWS Lambda (through the [Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter)), and locally under the same rules, so problems show up on the laptop first:
+
+| Lambda rule | How the backend handles it |
+|---|---|
+| Read-only filesystem, only `/tmp` writable | Tomcat's logs, temp and work folders point into `/tmp`; logs go to the console (CloudWatch on Lambda). Compose runs the backend `read_only` too. |
+| Many short-lived copies, no sticky sessions | Logins are stored in PostgreSQL (`tomcat_sessions`) and loaded on every request (Tomcat `PersistentValve`). Tested with 3 backend copies behind Nginx and with a backend restart. |
+| Cold starts | All 24 JSPs are precompiled during the image build; Tomcat starts in under a second. |
+| Health checks | `/health.txt` answers without creating a session, so checks don't write to the database. |
+
 ## Project structure
 
 ```
@@ -117,7 +128,8 @@ frontend/                 static site, served by Nginx
   nginx.conf              static files + proxy to the backend
   public/                 assets/ (CSS, JS, fonts, images), about.html
 backend/                  Java web app, served by Tomcat 9
-  Dockerfile              Maven build, then Tomcat
+  Dockerfile              Maven build + tests, JSP precompile, then Tomcat (+ Lambda Web Adapter)
+  docker/                 Tomcat settings for the container: sessions in PostgreSQL, console logging
   pom.xml
   src/main/java/ngo/      servlets, auth filter, password hashing, DB helper
   src/main/webapp/        JSP pages
@@ -125,6 +137,7 @@ backend/                  Java web app, served by Tomcat 9
     WEB-INF/jspf/         shared page parts (head, sidebars, messages)
 database/                 PostgreSQL (official postgres:17-alpine image)
   init/01-schema.sql      schema, loaded on first start
+  init/02-sessions.sql    login sessions table
   mysql-legacy/           old MySQL scripts, kept only for migrating old data
 backend/src/test/java/    JUnit 5 + Mockito unit tests
 tests/smoke-test.sh       end-to-end test against the running stack
@@ -186,7 +199,7 @@ Check the database settings in `backend/src/main/webapp/WEB-INF/web.xml` (defaul
 
 | What | How | Covers |
 |---|---|---|
-| Unit tests (34) | Run on every backend image build; a failure stops the build. Without Docker: `mvn -f backend/pom.xml test` | Password hashing, CSRF tokens, sessions and roles, the access rules in `AuthFilter`, settings from environment variables, YouTube link parsing |
+| Unit tests (35) | Run on every backend image build; a failure stops the build. Without Docker: `mvn -f backend/pom.xml test` | Password hashing, CSRF tokens, sessions and roles, the access rules in `AuthFilter`, settings from environment variables, YouTube link parsing |
 | Smoke test (18 checks) | `bash tests/smoke-test.sh` with the stack running | Static files from the frontend, pages through the proxy, sign-in redirects, CSRF refusal, register and sign in as a donor, network isolation |
 | Vulnerability scan | `docker compose build && bash tests/scan.sh` | OS packages, Java libraries, secrets and Dockerfile mistakes, using [Trivy](https://trivy.dev) |
 
@@ -211,7 +224,7 @@ flowchart LR
 | Step | Command | What happens |
 |---|---|---|
 | 1. Code | edit `backend/` or `frontend/` | Java and JSP go in the backend; CSS, JS, images and static pages in the frontend |
-| 2. Unit tests | `docker compose build backend` | Maven runs 34 tests inside the build; a failure stops it |
+| 2. Unit tests | `docker compose build backend` | Maven runs 35 tests inside the build; a failure stops it |
 | 3. Build | `docker compose build` | Makes `onkar1817/ngo-frontend` and `onkar1817/ngo-backend` |
 | 4. Run | `docker compose up -d` | Starts frontend, backend and `postgres:17-alpine`, each after the one behind it is healthy |
 | 5. Smoke test | `bash tests/smoke-test.sh` | 18 end-to-end checks through the real stack |

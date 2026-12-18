@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Tomcat context for the container image (installed as conf/context.xml).
+     Sessions are stored in PostgreSQL and loaded/saved on every request (PersistentValve),
+     so any copy of the backend can serve any user: needed on AWS Lambda, where many
+     short-lived copies run side by side. ${DB_*} come from environment variables. -->
+<Context>
+    <WatchedResource>WEB-INF/web.xml</WatchedResource>
+
+    <!-- Small pool: each Lambda copy handles one request at a time. -->
+    <Resource name="jdbc/sessions" auth="Container" type="javax.sql.DataSource"
+              driverClassName="org.postgresql.Driver"
+              url="${DB_URL}" username="${DB_USER}" password="${DB_PASSWORD}"
+              maxTotal="2" maxIdle="1" minIdle="0" maxWaitMillis="5000"
+              validationQuery="select 1" testOnBorrow="true"/>
+
+    <Manager className="org.apache.catalina.session.PersistentManager">
+        <Store className="org.apache.catalina.session.DataSourceStore"
+               dataSourceName="jdbc/sessions" localDataSource="true"
+               sessionTable="tomcat_sessions"
+               sessionIdCol="session_id" sessionAppCol="app_name"
+               sessionDataCol="session_data" sessionValidCol="valid_session"
+               sessionMaxInactiveCol="max_inactive" sessionLastAccessedCol="last_access"/>
+    </Manager>
+
+    <Valve className="org.apache.catalina.valves.PersistentValve"/>
+</Context>

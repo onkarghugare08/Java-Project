@@ -38,6 +38,10 @@ services:
       ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
       NGO_UPI_ID: ${NGO_UPI_ID:-}
       NGO_PAYMENT_DEMO: ${NGO_PAYMENT_DEMO:-true}
+    # Same rules as AWS Lambda: read-only filesystem, only /tmp writable.
+    read_only: true
+    tmpfs:
+      - /tmp
     networks: [web, data]
     restart: unless-stopped
 
