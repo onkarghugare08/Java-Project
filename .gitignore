@@ -1,2 +1,12 @@
-# Build output from the README steps
-NGO_System/dist/
+# Build output
+backend/target/
+NGO_System/
+
+# IDE files
+.idea/
+*.iml
+nbproject/
+.vscode/
+
+# Docker settings with real passwords
+.env

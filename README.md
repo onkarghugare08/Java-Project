@@ -16,19 +16,23 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 - **Two roles with separate dashboards:** donors manage their own listings, and staff manage every donation, pickup and payment
 - **Built with security in mind:** a deny-by-default auth filter, PBKDF2 password hashing, CSRF tokens, prepared statements, escaped output and security headers (see [Security](#security))
 - **Migrated from MySQL to PostgreSQL** and given a redesigned interface
+- **Separate frontend, backend and database services:** each has its own folder and Dockerfile, they run on isolated networks, and one command starts them all (see [Architecture](#architecture))
 - **No frameworks:** routing, sessions, auth and database access are written directly against the Servlet API and JDBC, so they show how a Java web app works without Spring
 
 ## What this project shows
 
 | Skill | Where to look |
 |---|---|
-| Servlet request handling and sign-in | `src/java/ngo/Login.java`, `UserLogin.java`, `Registration.java` |
-| Sessions, CSRF tokens and flash messages | `src/java/ngo/Auth.java` |
-| Access control through a servlet filter | `src/java/ngo/AuthFilter.java` |
-| Secure password storage | `src/java/ngo/Passwords.java` (PBKDF2-HMAC-SHA256, salted) |
-| JDBC and SQL schema design | `src/java/ngo/Db.java`, `datebase/NGO.sql` |
-| Server-rendered UI with shared layout fragments | `web/*.jsp`, `web/WEB-INF/jspf/` |
-| Configuration kept out of the code | `web/WEB-INF/web.xml` |
+| Servlet request handling and sign-in | `backend/src/main/java/ngo/Login.java`, `UserLogin.java`, `Registration.java` |
+| Sessions, CSRF tokens and flash messages | `backend/src/main/java/ngo/Auth.java` |
+| Access control through a servlet filter | `backend/src/main/java/ngo/AuthFilter.java` |
+| Secure password storage | `backend/src/main/java/ngo/Passwords.java` (PBKDF2-HMAC-SHA256, salted) |
+| JDBC and SQL schema design | `backend/src/main/java/ngo/Db.java`, `database/init/01-schema.sql` |
+| Server-rendered UI with shared layout fragments | `backend/src/main/webapp/*.jsp`, `WEB-INF/jspf/` |
+| Configuration kept out of the code | `WEB-INF/web.xml`, overridden by environment variables in Docker |
+| Unit and end-to-end testing | `backend/src/test/java/ngo/`, `tests/smoke-test.sh` |
+| Container security scanning | `tests/scan.sh` (Trivy) |
+| Containerised services and networking | `frontend/`, `backend/`, `database/` (one Dockerfile each), `compose.yaml` |
 
 ## Features
 
@@ -69,60 +73,160 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 |---|---|
 | Backend | Java 8+, Servlets 3.1 / JSP (`javax.servlet`) |
 | Server | Apache Tomcat 9. Tomcat 10+ uses `jakarta.*` and won't run this app. |
-| Database | PostgreSQL 12+ via JDBC (`postgresql-42.7.15.jar`, included in `NGO_System/lib`) |
+| Database | PostgreSQL 17 (12+ works) via JDBC (`org.postgresql:postgresql` 42.7.15) |
+| Build | Maven (`backend/pom.xml`) builds the WAR |
 | Frontend | JSP, plain CSS and a little JavaScript; fonts: Bricolage Grotesque and Hind |
-| IDE | NetBeans project files are included, but you don't need NetBeans to build it |
+| Containers | Docker Compose: frontend (Nginx), backend (Tomcat 9), database (PostgreSQL 17) |
+| IDE | Any Maven-aware IDE (NetBeans, IntelliJ, VS Code); none is needed to build it |
+
+## Architecture
+
+```
+ Browser
+    |  http://localhost:8080
+    v
++---------------------------+  frontend/   image ngo-frontend (Nginx)
+|  static site: CSS, JS,    |  serves its own files; anything it doesn't
+|  fonts, images, about     |  have (JSP pages, form posts) goes to the backend
++---------------------------+
+    |  "web" network
+    v
++---------------------------+  backend/    image ngo-backend (Tomcat 9, no public port)
+|  servlets, JSP views,     |
+|  auth filter, sessions    |
++---------------------------+
+    |  "data" network (internal: no internet access)
+    v
++---------------------------+  postgres:17-alpine (official image, no public port)
+|  8 tables, kept in a      |
+|  Docker volume            |
++---------------------------+
+```
+
+- Only the frontend publishes a port. The browser can't reach the backend or the database directly, and the frontend can't reach the database.
+- Every service has a health check, and each one starts only after the service behind it is healthy.
+- Nginx and Tomcat run as non-root users. Passwords come from environment variables (`.env`), not from the images.
+- Tomcat trusts `X-Forwarded-For` / `X-Forwarded-Proto` from Nginx, so it sees the real client IP and is ready for HTTPS.
+- The JSP pages stay in the backend because Tomcat renders them on the server; the frontend owns everything static.
 
 ## Project structure
 
 ```
-datebase/
-  NGO.sql                 PostgreSQL schema (creates the ngo_system database)
-  mysql-legacy/           old MySQL scripts, kept only for migrating old data
-NGO_System/
-  lib/                    PostgreSQL JDBC driver
-  src/java/ngo/           servlets, auth filter, password hashing, DB helper
-  web/                    JSP pages, CSS, JS, images
+frontend/                 static site, served by Nginx
+  Dockerfile
+  nginx.conf              static files + proxy to the backend
+  public/                 assets/ (CSS, JS, fonts, images), about.html
+backend/                  Java web app, served by Tomcat 9
+  Dockerfile              Maven build, then Tomcat
+  pom.xml
+  src/main/java/ngo/      servlets, auth filter, password hashing, DB helper
+  src/main/webapp/        JSP pages
     WEB-INF/web.xml       settings: database, staff login, UPI, stories
     WEB-INF/jspf/         shared page parts (head, sidebars, messages)
+database/                 PostgreSQL (official postgres:17-alpine image)
+  init/01-schema.sql      schema, loaded on first start
+  mysql-legacy/           old MySQL scripts, kept only for migrating old data
+backend/src/test/java/    JUnit 5 + Mockito unit tests
+tests/smoke-test.sh       end-to-end test against the running stack
+tests/scan.sh             Trivy vulnerability scan
+scripts/release.sh        build, test, scan and push the images to Docker Hub
+compose.yaml              runs the three services together
+.env.example              settings for Docker (copy to .env)
 docs/screenshots/
 ```
 
 ## Run it locally
 
-You need **JDK 8 or newer**, **Tomcat 9** and **PostgreSQL 12 or newer**.
+### With Docker, from Docker Hub (fastest)
 
-**1. Create the database**
+You only need **Docker Desktop**. The images are already built: [`onkar1817/ngo-frontend`](https://hub.docker.com/r/onkar1817/ngo-frontend) and [`onkar1817/ngo-backend`](https://hub.docker.com/r/onkar1817/ngo-backend).
 ```bash
-psql -U postgres -f datebase/NGO.sql
+git clone https://github.com/onkarghugare08/Java-Project.git
+cd Java-Project
+docker compose pull
+docker compose up -d --no-build
+```
+Open <http://localhost:8080>. The database is created on the first start.
+
+### With Docker, building it yourself
+
+```bash
+cp .env.example .env          # optional: set your own passwords
+docker compose up -d --build  # also runs the unit tests
 ```
 
-**2. Check the settings** in `NGO_System/web/WEB-INF/web.xml`. The defaults connect to `jdbc:postgresql://localhost:5432/ngo_system` as user `postgres` with password `postgres`.
+| Command | What it does |
+|---|---|
+| `docker compose logs -f backend` | Show the app's logs |
+| `docker compose down` | Stop everything, keep the data |
+| `docker compose down -v` | Stop everything and **delete the database** |
 
-**3. Build and deploy**
+### Without Docker
+
+You need **JDK 8 or newer**, **Maven**, **Tomcat 9** and **PostgreSQL 12 or newer**.
+
 ```bash
-cd NGO_System
-mkdir -p dist
-cp -r web dist/NGO_System
-mkdir -p dist/NGO_System/WEB-INF/classes dist/NGO_System/WEB-INF/lib
-javac -encoding UTF-8 -cp "$CATALINA_HOME/lib/servlet-api.jar" \
-      -d dist/NGO_System/WEB-INF/classes src/java/ngo/*.java
-cp lib/postgresql-42.7.15.jar dist/NGO_System/WEB-INF/lib/
-cp -r dist/NGO_System "$CATALINA_HOME/webapps/"
+psql -U postgres -f database/init/01-schema.sql   # 1. create the database
+mvn -f backend/pom.xml package                    # 2. build backend/target/ROOT.war
+cp -r backend/target/ROOT "$CATALINA_HOME/webapps/ROOT"
+cp -r frontend/public/* "$CATALINA_HOME/webapps/ROOT/"   # 3. add the static files
 ```
-You can also open `NGO_System` in NetBeans and run it there.
-
-**4. Start Tomcat** and open <http://localhost:8080/NGO_System/>
+Check the database settings in `backend/src/main/webapp/WEB-INF/web.xml` (default: `localhost:5432`, user and password `postgres`), start Tomcat and open <http://localhost:8080>.
 
 ### Sign in
 - **Donor:** click **Start donating** to create an account.
 - **Staff:** use the **Staff sign in** link in the footer. The demo account is `admin@gmail.com` with password `1234`. Change it before putting the site anywhere public:
   ```bash
-  # Prints a hash for the password you type. Paste it into admin.passwordHash in web.xml.
-  java -cp dist/NGO_System/WEB-INF/classes ngo.Passwords
+  # Prints a hash for the password you type. Put it in ADMIN_PASSWORD_HASH in .env
+  # (or admin.passwordHash in web.xml), then run: docker compose up -d
+  docker compose run --rm backend java -cp webapps/ROOT/WEB-INF/classes ngo.Passwords
   ```
 
+## Tests and security scan
+
+| What | How | Covers |
+|---|---|---|
+| Unit tests (34) | Run on every backend image build; a failure stops the build. Without Docker: `mvn -f backend/pom.xml test` | Password hashing, CSRF tokens, sessions and roles, the access rules in `AuthFilter`, settings from environment variables, YouTube link parsing |
+| Smoke test (18 checks) | `bash tests/smoke-test.sh` with the stack running | Static files from the frontend, pages through the proxy, sign-in redirects, CSRF refusal, register and sign in as a donor, network isolation |
+| Vulnerability scan | `docker compose build && bash tests/scan.sh` | OS packages, Java libraries, secrets and Dockerfile mistakes, using [Trivy](https://trivy.dev) |
+
+Last scan: **no HIGH or CRITICAL findings** in `ngo-frontend`, `ngo-backend`, the Java dependencies or the Dockerfiles. Both images apply OS security updates when they're built. The official `postgres:17-alpine` image is reported separately: its findings are in `gosu` (used only at container start to drop root) and BusyBox `wget` (not used), and they clear when the image is updated upstream.
+
+## Workflow
+
+How a change goes from code to a running site:
+
+```mermaid
+flowchart LR
+    A[Write code<br/>backend/ frontend/] --> B[Unit tests<br/>JUnit + Mockito]
+    B --> C[Build images<br/>docker compose build]
+    C --> D[Run the stack<br/>docker compose up]
+    D --> E[Smoke test<br/>tests/smoke-test.sh]
+    E --> F[Security scan<br/>tests/scan.sh - Trivy]
+    F --> G[Push to Docker Hub<br/>:commit + :latest]
+    G --> H[Push code to GitHub]
+    G --> I[Anyone runs it<br/>docker compose pull + up]
+```
+
+| Step | Command | What happens |
+|---|---|---|
+| 1. Code | edit `backend/` or `frontend/` | Java and JSP go in the backend; CSS, JS, images and static pages in the frontend |
+| 2. Unit tests | `docker compose build backend` | Maven runs 34 tests inside the build; a failure stops it |
+| 3. Build | `docker compose build` | Makes `onkar1817/ngo-frontend` and `onkar1817/ngo-backend` |
+| 4. Run | `docker compose up -d` | Starts frontend, backend and `postgres:17-alpine`, each after the one behind it is healthy |
+| 5. Smoke test | `bash tests/smoke-test.sh` | 18 end-to-end checks through the real stack |
+| 6. Scan | `bash tests/scan.sh` | Trivy fails on any HIGH or CRITICAL finding in our images or code |
+| 7. Release | `bash scripts/release.sh` | Runs steps 3 to 6, then pushes both images to Docker Hub as `:<git commit>` and `:latest` |
+| 8. Publish code | `git push` | Code and README on GitHub |
+| 9. Deploy | `docker compose pull && docker compose up -d --no-build` | Any machine with Docker runs the released images |
+
+**Rolling back:** every release is also tagged with its git commit, so an older version runs with `TAG=<commit> docker compose up -d --no-build`.
+
+**Releasing** needs `docker login` once. The images are built for `linux/amd64` (Intel and AMD machines). ARM servers such as AWS Graviton need a multi-platform build (`docker buildx`).
+
 ## Settings (`web.xml`)
+
+With Docker, set these in `.env` instead: each setting has an environment variable that overrides it (`db.password` -> `DB_PASSWORD`, `admin.passwordHash` -> `ADMIN_PASSWORD_HASH`, `ngo.upiId` -> `NGO_UPI_ID`).
 
 | Setting | What it does |
 |---|---|
@@ -134,9 +238,9 @@ You can also open `NGO_System` in NetBeans and run it there.
 
 ## What I'd build next
 
-- Automated tests: JUnit for `Passwords` and `Auth`, and integration tests for the servlets
-- A Maven or Gradle build to replace the manual `javac` steps
-- Docker Compose, so Tomcat and PostgreSQL start with one command
+- Integration tests for each servlet against a throwaway PostgreSQL (Testcontainers)
+- A GitHub Actions pipeline that runs `scripts/release.sh` on every push to `main`
+- A JSON API in the backend, so the frontend could become a standalone single-page app
 - A live deployment with a real payment gateway in place of demo mode
 
 ## Author

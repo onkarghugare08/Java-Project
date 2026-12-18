@@ -1,0 +1,70 @@
+# Save Poor: three services, each built from its own folder.
+#
+#   frontend   ./frontend   image ngo-frontend: Nginx: static site, proxies pages to the backend   -> http://localhost:8080
+#   backend    ./backend    image ngo-backend: Tomcat 9: Java servlets + JSP views                 (no public port)
+#   database   postgres:17-alpine, schema from ./database/init                 (no public port)
+#
+# Networks: "web" joins frontend <-> backend; "data" joins backend <-> database and has
+# no outside access. The browser can only reach the frontend.
+#
+# Run (build here):        docker compose up -d --build
+# Run (Docker Hub images): docker compose pull && docker compose up -d --no-build
+# Settings:  copy .env.example to .env. The fallbacks below are for local demos only.
+name: save-poor
+
+services:
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER:-onkar1817}/ngo-frontend:${TAG:-latest}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${APP_BIND:-127.0.0.1}:${APP_PORT:-8080}:8080"
+    networks: [web]
+    restart: unless-stopped
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER:-onkar1817}/ngo-backend:${TAG:-latest}
+    depends_on:
+      database:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://database:5432/ngo_system?stringtype=unspecified
+      DB_USER: postgres
+      DB_PASSWORD: ${DB_PASSWORD:-postgres}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_PASSWORD_HASH: ${ADMIN_PASSWORD_HASH:-}
+      NGO_UPI_ID: ${NGO_UPI_ID:-}
+      NGO_PAYMENT_DEMO: ${NGO_PAYMENT_DEMO:-true}
+    networks: [web, data]
+    restart: unless-stopped
+
+  database:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+    volumes:
+      - db-data:/var/lib/postgresql/data
+      # Runs once, on the first start with an empty volume: creates ngo_system and its tables.
+      - ./database/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d ngo_system"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    # To use a desktop SQL tool, uncomment (loopback only):
+    # ports:
+    #   - "127.0.0.1:5432:5432"
+    networks: [data]
+    restart: unless-stopped
+
+networks:
+  web:
+  data:
+    internal: true
+
+volumes:
+  db-data:
