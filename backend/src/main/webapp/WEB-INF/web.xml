@@ -4,7 +4,7 @@
     <display-name>Save Poor</display-name>
 
     <!-- ===================== Settings: change these for your server =====================
-         Database: PostgreSQL. Create it with database/init/01-schema.sql (Docker loads it automatically; by hand: psql -U postgres -f 01-schema.sql). -->
+         Database: PostgreSQL. Create an empty ngo_system database; the backend creates the tables (Flyway). -->
     <context-param>
         <param-name>db.url</param-name>
         <param-value>jdbc:postgresql://localhost:5432/ngo_system?stringtype=unspecified</param-value>
@@ -53,6 +53,11 @@
         <param-name>ngo.paymentDemo</param-name>
         <param-value>true</param-value>
     </context-param>
+
+    <!-- Brings the database schema up to date at startup (Flyway). -->
+    <listener>
+        <listener-class>ngo.Migrations</listener-class>
+    </listener>
 
     <!-- ===================== Security filter ===================== -->
     <filter>

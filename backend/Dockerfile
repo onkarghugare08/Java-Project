@@ -5,7 +5,9 @@
 #   - AWS Lambda, through the Lambda Web Adapter extension (inactive outside Lambda)
 
 # ---- 1. Build the WAR with Maven; unit tests run here and stop the build if one fails ----
-FROM maven:3.9-eclipse-temurin-17 AS build
+# Runs on the build machine's own CPU even when the image is for another one (e.g. arm64
+# for Lambda): Java bytecode is the same everywhere, and Maven is slow under emulation.
+FROM --platform=$BUILDPLATFORM maven:3.9-eclipse-temurin-17 AS build
 WORKDIR /build
 COPY pom.xml .
 RUN --mount=type=cache,target=/root/.m2 mvn -q -B dependency:go-offline \

@@ -12,9 +12,8 @@
     <description>Servlets, auth filter and JSP views. Runs on Tomcat 9 (javax.servlet).</description>
 
     <properties>
-        <maven.compiler.release>8</maven.compiler.release>
-        <!-- Tests run on the build JDK (17); Mockito 5 needs Java 11+. The app itself stays Java 8. -->
-        <maven.compiler.testRelease>17</maven.compiler.testRelease>
+        <!-- Java 17: the runtime everywhere (Tomcat 9 on JRE 17), and required by Flyway. -->
+        <maven.compiler.release>17</maven.compiler.release>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
@@ -30,6 +29,18 @@
             <groupId>org.postgresql</groupId>
             <artifactId>postgresql</artifactId>
             <version>42.7.15</version>
+        </dependency>
+
+        <!-- Database migrations, applied by the app at startup (ngo.Migrations). -->
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-core</artifactId>
+            <version>13.15.0</version>
+        </dependency>
+        <dependency>
+            <groupId>org.flywaydb</groupId>
+            <artifactId>flyway-database-postgresql</artifactId>
+            <version>13.15.0</version>
         </dependency>
 
         <!-- Tests -->

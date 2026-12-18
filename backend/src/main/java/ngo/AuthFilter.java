@@ -1,6 +1,8 @@
 package ngo;
 
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
 import java.util.Arrays;
 import java.util.HashSet;
 import java.util.Set;
@@ -24,6 +26,11 @@ import javax.servlet.http.HttpSession;
  *   <li>everything else is a donor page and needs a donor sign-in.</li>
  * </ul>
  * It also checks the CSRF token on every POST and sets basic security headers.
+ *
+ * On AWS the backend's Lambda URL is public, so CloudFront adds a secret header
+ * (X-Origin-Verify) and requests without it are refused: the site can only be
+ * reached through CloudFront. Set ngo.originSecret (env NGO_ORIGIN_SECRET) to turn
+ * this on; it is off when empty (laptop / Docker Compose).
  */
 public class AuthFilter implements Filter {
 
@@ -38,11 +45,16 @@ public class AuthFilter implements Filter {
             "/Food_Listing", "/Clothes_listing", "/Pickup_food", "/Pickup_clothes",
             "/Notification", "/Payment_Page"));
 
+    static final String ORIGIN_HEADER = "X-Origin-Verify";
+
     private javax.servlet.ServletContext context;
+    private byte[] originSecret;
 
     @Override
     public void init(FilterConfig config) {
         context = config.getServletContext();
+        String secret = Db.setting(context, "ngo.originSecret", "");
+        originSecret = secret.isEmpty() ? null : secret.getBytes(StandardCharsets.UTF_8);
     }
 
     @Override
@@ -57,6 +69,13 @@ public class AuthFilter implements Filter {
         resp.setHeader("Referrer-Policy", "same-origin");
 
         String path = req.getServletPath();
+
+        // Only CloudFront knows the origin secret; the health check comes from inside the container.
+        if (originSecret != null && !"/health.txt".equals(path) && !fromOrigin(req)) {
+            resp.sendError(HttpServletResponse.SC_FORBIDDEN);
+            return;
+        }
+
         HttpSession session = req.getSession(false);
 
         // Reject forged form posts (no valid token from one of our own pages).
@@ -95,6 +114,11 @@ public class AuthFilter implements Filter {
         }
         Auth.error(req, "Please sign in to continue.");
         resp.sendRedirect(req.getContextPath() + (needsAdmin ? "/login.jsp" : "/User_login.jsp"));
+    }
+
+    private boolean fromOrigin(HttpServletRequest req) {
+        String sent = req.getHeader(ORIGIN_HEADER);
+        return sent != null && MessageDigest.isEqual(originSecret, sent.getBytes(StandardCharsets.UTF_8));
     }
 
     /** True for a path that is neither a servlet nor a file in the app. */

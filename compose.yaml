@@ -2,7 +2,7 @@
 #
 #   frontend   ./frontend   image ngo-frontend: Nginx: static site, proxies pages to the backend   -> http://localhost:8080
 #   backend    ./backend    image ngo-backend: Tomcat 9: Java servlets + JSP views                 (no public port)
-#   database   postgres:17-alpine, schema from ./database/init                 (no public port)
+#   database   postgres:17-alpine; tables created by the backend (Flyway)       (no public port)
 #
 # Networks: "web" joins frontend <-> backend; "data" joins backend <-> database and has
 # no outside access. The browser can only reach the frontend.
@@ -50,10 +50,10 @@ services:
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      # Empty database; the backend creates and upgrades the tables itself (Flyway).
+      POSTGRES_DB: ngo_system
     volumes:
       - db-data:/var/lib/postgresql/data
-      # Runs once, on the first start with an empty volume: creates ngo_system and its tables.
-      - ./database/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U postgres -d ngo_system"]
       interval: 5s

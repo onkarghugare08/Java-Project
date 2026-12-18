@@ -25,7 +25,7 @@ public final class Db {
      * stringtype=unspecified lets PostgreSQL convert text parameters to the
      * column's type (e.g. a phone number string into a bigint column).
      */
-    private static final String DEFAULT_URL =
+    static final String DEFAULT_URL =
             "jdbc:postgresql://localhost:5432/ngo_system?stringtype=unspecified";
 
     private Db() {

@@ -1,12 +1,7 @@
--- Save Poor: PostgreSQL schema.
--- Run with psql (it creates the database, then the tables):
---   psql -U postgres -f 01-schema.sql   (Docker runs it automatically on first start)
--- Moving old data from the MySQL version? See mysql-legacy/ and use pgloader,
+-- Save Poor: tables (Flyway migration V1).
+-- The backend applies migrations itself when it starts (ngo.Migrations), on a laptop and on AWS.
+-- Moving old data from the MySQL version? See database/mysql-legacy/ and use pgloader,
 -- or export each table to CSV and load it with \copy.
-
-drop database if exists ngo_system;
-create database ngo_system encoding 'UTF8' template template0;
-\connect ngo_system
 
 -- Donor accounts. pass holds a salted PBKDF2 hash (see ngo.Passwords).
 create table register

@@ -85,7 +85,7 @@
 %>
           <tr class="empty error">
             <td colspan="8">
-                <p>This list couldn&rsquo;t be loaded. Check that PostgreSQL is running and that the ngo_system database exists (database/init/01-schema.sql).</p>
+                <p>This list couldn&rsquo;t be loaded. Check that PostgreSQL is running and that the ngo_system database exists (tables are created by the backend at startup).</p>
                 <p class="help">Details: <%= esc(loadError) %></p>
             </td>
           </tr>

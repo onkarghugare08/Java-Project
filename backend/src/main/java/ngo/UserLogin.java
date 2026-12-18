@@ -69,7 +69,7 @@ public class UserLogin extends FormServlet {
             ps.executeUpdate();
         } catch (SQLException ex) {
             log("Couldn't upgrade password for register.s_id=" + id
-                    + ". Check that register.pass is varchar(255) (see database/init/01-schema.sql).", ex);
+                    + ". Check that register.pass is varchar(255) (see db/migration/V1__schema.sql).", ex);
         }
     }
 }

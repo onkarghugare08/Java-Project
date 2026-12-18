@@ -1,0 +1,3 @@
+# Copy to terraform.tfvars (not committed). scripts/aws-bootstrap.sh creates it for you.
+admin_email         = "staff@example.org"
+admin_password_hash = "pbkdf2$120000$...$..." # from ngo.Passwords, never the plain password

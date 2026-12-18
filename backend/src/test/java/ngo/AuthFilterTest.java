@@ -140,4 +140,53 @@ class AuthFilterTest {
         filter.doFilter(req, resp, chain);
         verify(chain).doFilter(req, resp);
     }
+
+    // ---- AWS: only requests that came through CloudFront (secret header) are served ----
+
+    private AuthFilter filterWithOriginSecret(String secret) throws Exception {
+        ServletContext ctx = mock(ServletContext.class);
+        when(ctx.getResource(anyString())).thenReturn(new URL("file:/page"));
+        when(ctx.getInitParameter("ngo.originSecret")).thenReturn(secret);
+        FilterConfig config = mock(FilterConfig.class);
+        when(config.getServletContext()).thenReturn(ctx);
+        AuthFilter f = new AuthFilter();
+        f.init(config);
+        return f;
+    }
+
+    @Test
+    void withOriginSecretRequestsWithoutTheHeaderAreForbidden() throws Exception {
+        AuthFilter f = filterWithOriginSecret("s3cret-value");
+        HttpServletRequest direct = request("GET", "/index.jsp", null);
+        f.doFilter(direct, resp, chain);
+        verify(resp).sendError(HttpServletResponse.SC_FORBIDDEN);
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void withOriginSecretAWrongHeaderIsForbidden() throws Exception {
+        AuthFilter f = filterWithOriginSecret("s3cret-value");
+        HttpServletRequest req = request("GET", "/index.jsp", null);
+        when(req.getHeader(AuthFilter.ORIGIN_HEADER)).thenReturn("guess");
+        f.doFilter(req, resp, chain);
+        verify(resp).sendError(HttpServletResponse.SC_FORBIDDEN);
+        verifyNoInteractions(chain);
+    }
+
+    @Test
+    void withOriginSecretTheRightHeaderIsServed() throws Exception {
+        AuthFilter f = filterWithOriginSecret("s3cret-value");
+        HttpServletRequest req = request("GET", "/index.jsp", null);
+        when(req.getHeader(AuthFilter.ORIGIN_HEADER)).thenReturn("s3cret-value");
+        f.doFilter(req, resp, chain);
+        verify(chain).doFilter(req, resp);
+    }
+
+    @Test
+    void withOriginSecretTheHealthCheckStillWorks() throws Exception {
+        AuthFilter f = filterWithOriginSecret("s3cret-value");
+        HttpServletRequest req = request("GET", "/health.txt", null);
+        f.doFilter(req, resp, chain);
+        verify(chain).doFilter(req, resp);
+    }
 }
