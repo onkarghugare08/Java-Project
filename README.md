@@ -356,6 +356,16 @@ A real run, from push to live in about 5 minutes ([see all runs](https://github.
 - **Incident assistant** (`assistant/`): when an alarm fires, a read-only Lambda function emails the error logs, metrics, database status, recent deploys and the runbook's advice, with secrets and personal data removed. It can also have Claude write the diagnosis; that option is off by default because it costs money per report.
 - **Uptime check** (`.github/workflows/uptime.yml`): opens the live site from outside AWS every 15 minutes.
 
+All six alarms OK in CloudWatch:
+
+![CloudWatch overview: 6 alarms OK, none in alarm](docs/screenshots/alarms.png)
+
+The two emails from a test alarm:
+
+| CloudWatch alarm | Incident assistant's report |
+|---|---|
+| ![Alarm email for a test of ngo-prod-backend-errors](docs/screenshots/alarm-email.png) | ![Incident report email with runbook advice, logs and metrics](docs/screenshots/incident-report-email.png) |
+
 ## Releasing the Docker Hub images
 
 The pipeline deploys to AWS. The public Docker Hub images are released by hand:
