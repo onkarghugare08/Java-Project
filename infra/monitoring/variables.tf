@@ -11,13 +11,13 @@ variable "assistant_daily_limit" {
 }
 
 variable "assistant_provider" {
-  description = "Where the assistant calls Claude: anthropic (API key in SSM) or bedrock (needs a Bedrock quota)"
+  description = "AI behind the reports: none (free: evidence and runbook advice), anthropic (API key in SSM) or bedrock (needs a Bedrock quota)"
   type        = string
-  default     = "anthropic"
+  default     = "none"
 
   validation {
-    condition     = contains(["anthropic", "bedrock"], var.assistant_provider)
-    error_message = "Provider must be anthropic or bedrock."
+    condition     = contains(["none", "anthropic", "bedrock"], var.assistant_provider)
+    error_message = "Provider must be none, anthropic or bedrock."
   }
 }
 

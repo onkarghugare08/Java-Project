@@ -5,4 +5,5 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install -q --no-cache-dir --root-user-action=ignore -r requirements.txt boto3
 COPY . .
+USER nobody
 RUN python -m unittest discover -s tests

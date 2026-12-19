@@ -1,5 +1,6 @@
 # AI incident assistant: when an alarm fires, a Lambda function collects logs, metrics and
 # recent deploys, asks Claude for the likely cause, and emails the answer (see assistant/).
+# With assistant_provider = "none" (free) it emails the evidence and the runbook's advice.
 # Build the package first: bash scripts/build-assistant.sh
 
 locals {
@@ -95,7 +96,7 @@ data "aws_iam_policy_document" "assistant" {
   }
 
   dynamic "statement" {
-    for_each = local.use_bedrock ? [] : [1]
+    for_each = var.assistant_provider == "anthropic" ? [1] : []
 
     content {
       sid       = "ReadApiKey"
@@ -176,12 +177,14 @@ resource "aws_lambda_permission" "assistant" {
   source_arn    = aws_sns_topic.alarms.arn
 }
 
-# Alarms carry no "kind" attribute and reports do: the assistant never reacts to itself.
+# Only alarms that start (not recoveries). Reports are plain text, which a body filter
+# rejects, so the assistant never reacts to itself.
 resource "aws_sns_topic_subscription" "assistant" {
-  topic_arn     = aws_sns_topic.alarms.arn
-  protocol      = "lambda"
-  endpoint      = aws_lambda_function.assistant.arn
-  filter_policy = jsonencode({ kind = [{ exists = false }] })
+  topic_arn           = aws_sns_topic.alarms.arn
+  protocol            = "lambda"
+  endpoint            = aws_lambda_function.assistant.arn
+  filter_policy_scope = "MessageBody"
+  filter_policy       = jsonencode({ NewStateValue = ["ALARM"] })
 
   depends_on = [aws_lambda_permission.assistant]
 }

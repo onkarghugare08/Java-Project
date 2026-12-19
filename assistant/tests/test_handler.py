@@ -66,7 +66,7 @@ class Handler(unittest.TestCase):
         self.aws = {n: mock.MagicMock(name=n) for n in ("sns", "dynamodb", "ssm", "logs", "cloudwatch", "rds", "ecr")}
         for patcher in (mock.patch.object(h.boto3, "client", side_effect=lambda n, **k: self.aws[n]),
                         mock.patch.object(h, "SOURCES", [("backend_logs", lambda n, t: "SEVERE boom a@b.com")]),
-                        mock.patch.object(h.Path, "read_text", return_value="RUNBOOK"),
+                        mock.patch.object(h.Path, "read_text", return_value="RUNBOOK\n| `ngo-prod-backend-errors` | Crashed | Read the logs. |\n"),
                         mock.patch("builtins.print")):
             patcher.start()
             self.addCleanup(patcher.stop)
@@ -74,14 +74,23 @@ class Handler(unittest.TestCase):
     def published(self):
         return self.aws["sns"].publish.call_args.kwargs
 
-    def test_alarm_gives_a_report_marked_so_it_cannot_loop(self):
+    def test_alarm_gives_a_report_that_cannot_trigger_another(self):
         with mock.patch.object(h, "ask_claude", return_value="REPORT") as ask:
             h.handler(sns(), None)
         prompt = ask.call_args.args[0]
         self.assertIn("SEVERE boom [email]", prompt)
         self.assertIn("RUNBOOK", prompt)
         self.assertIn("REPORT", self.published()["Message"])
-        self.assertEqual("ai-report", self.published()["MessageAttributes"]["kind"]["StringValue"])
+        h.handler({"Records": [{"Sns": {"Message": self.published()["Message"]}}]}, None)
+        self.aws["sns"].publish.assert_called_once()
+
+    def test_free_mode_sends_evidence_and_runbook_advice_without_ai(self):
+        with mock.patch.dict(os.environ, {"PROVIDER": "none"}), mock.patch.object(h, "ask_claude") as ask:
+            h.handler(sns(), None)
+        ask.assert_not_called()
+        self.assertEqual("Incident report: ngo-prod-backend-errors", self.published()["Subject"])
+        self.assertIn("WHAT TO DO (docs/runbook.md): Read the logs.", self.published()["Message"])
+        self.assertIn("SEVERE boom [email]", self.published()["Message"])
 
     def test_recovery_and_other_messages_are_ignored(self):
         h.handler(sns("OK"), None)

@@ -35,11 +35,13 @@ If it broke right after a deploy, [roll back](#roll-back) first and investigate 
 
 Alarms send a second email when they recover.
 
-### The AI report
+### The incident report
 
-When an alarm fires, a second email called "AI report" follows with the likely cause and next steps. It is written by Claude from the logs, metrics, recent deploys and this runbook. Treat it as a hint and check it before acting on it.
+When an alarm fires, a second email follows with the error logs, metrics, database status, recent deploys and the advice from the table above. This is free.
 
-- **"Evidence (AI unavailable)"** means Claude couldn't be reached; the email holds the raw evidence instead. See why with `aws logs tail /aws/lambda/ngo-prod-assistant --since 1h`.
+The report can also be written by Claude, with the likely cause and next steps. That costs money per report and is off by default. To turn it on, save an Anthropic API key in Parameter Store as `/ngo-prod/assistant/anthropic-api-key` (SecureString), add `assistant_provider = "anthropic"` to `infra/monitoring/terraform.tfvars` and apply. Treat an AI report as a hint and check it before acting on it.
+
+- **"AI unavailable"** in the subject means Claude is on but couldn't be reached. See why with `aws logs tail /aws/lambda/ngo-prod-assistant --since 1h`.
 - **No second email:** the daily limit (10 reports) may be used up. The alarm emails themselves have no limit.
 - **After changing this runbook or `assistant/`**, update the assistant: `bash scripts/build-assistant.sh && terraform -chdir=infra/monitoring apply`.
 

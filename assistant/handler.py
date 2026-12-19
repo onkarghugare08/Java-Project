@@ -4,7 +4,8 @@ alarm -> SNS -> this function -> Claude -> SNS (email)
 
 It only reads (logs, metrics, database status, recent deploys) and only writes an email;
 it can't change the site. Logs are cleaned of secrets and personal data before they are
-sent to Claude. If Claude can't be reached, the collected evidence is emailed instead.
+sent to Claude. Without Claude (PROVIDER=none, which is free, or when it can't be reached) the
+email holds the evidence and the runbook's advice for that alarm instead.
 """
 import json
 import os
@@ -219,6 +220,22 @@ def within_daily_limit(now):
         raise
 
 
+def runbook_advice(runbook, alarm_name):
+    """The "What to do" cell for this alarm in the runbook's table."""
+    for line in runbook.splitlines():
+        if line.startswith(f"| `{alarm_name}` |"):
+            return line.strip("| ").split(" | ")[-1]
+    return "The runbook has no entry for this alarm."
+
+
+def evidence_report(alarm, evidence, runbook):
+    return "\n\n".join(
+        [f"ALARM: {alarm.get('AlarmDescription') or alarm['AlarmName']}\n"
+         f"REASON: {redact(str(alarm.get('NewStateReason')))}",
+         f"WHAT TO DO (docs/runbook.md): {runbook_advice(runbook, alarm['AlarmName'])}"]
+        + [f"== {title}\n{text}" for title, text in evidence.items()])
+
+
 def build_prompt(alarm, evidence, runbook):
     details = {k: alarm.get(k) for k in
                ("AlarmName", "AlarmDescription", "NewStateReason", "StateChangeTime", "Trigger")}
@@ -242,18 +259,20 @@ def handler(event, context):
             continue
         evidence = collect(os.environ["STACK_NAME"], now)
         runbook = Path(__file__).with_name("runbook.md").read_text(encoding="utf-8")
-        try:
-            subject = "AI report"
-            body = ask_claude(build_prompt(alarm, evidence, runbook)) + (
-                "\n\n--\nWritten by AI from logs and metrics. Check it before you act on it.")
-        except Exception as error:  # still useful without the AI
-            print(json.dumps({"ai_failed": type(error).__name__, "detail": redact(str(error))[:500]}))
-            subject = "Evidence (AI unavailable)"
-            body = "The AI report failed, so here is the evidence it would have used.\n\n" + "\n\n".join(
-                f"== {title}\n{text}" for title, text in evidence.items())
+        if os.environ["PROVIDER"] == "none":
+            subject, body = "Incident report", evidence_report(alarm, evidence, runbook)
+        else:
+            try:
+                subject = "AI report"
+                body = ask_claude(build_prompt(alarm, evidence, runbook)) + (
+                    "\n\n--\nWritten by AI from logs and metrics. Check it before you act on it.")
+            except Exception as error:  # still useful without the AI
+                print(json.dumps({"ai_failed": type(error).__name__, "detail": redact(str(error))[:500]}))
+                subject = "Incident report (AI unavailable)"
+                body = evidence_report(alarm, evidence, runbook)
+        # Plain text on purpose: the subscription only passes on JSON alarms, so no loops.
         boto3.client("sns").publish(
             TopicArn=os.environ["TOPIC_ARN"],
             Subject=f"{subject}: {alarm['AlarmName']}"[:100],
-            Message=body.encode("utf-8")[:250_000].decode("utf-8", "ignore"),
-            # The function's own subscription ignores messages with this attribute: no loops.
-            MessageAttributes={"kind": {"DataType": "String", "StringValue": "ai-report"}})
+            Message=body.encode("utf-8")[:250_000].decode("utf-8", "ignore"))
+        print(json.dumps({"sent": subject, "alarm": alarm["AlarmName"]}))
