@@ -2,7 +2,7 @@
 
 > **The AWS deployment was deleted on 19 December 2026 to save cost.** The steps below apply once it is rebuilt.
 >
-> To rebuild it: run `bash scripts/deploy-aws.sh`, set the GitHub variable `SITE_URL` to the new address, run `bash scripts/build-assistant.sh` and apply `infra/monitoring`, then turn the workflows back on with `gh workflow enable pipeline.yml` and `gh workflow enable uptime.yml`. The site gets a new address and an empty database.
+> To rebuild it: delete any old `infra/bootstrap/backend.hcl`, run `bash scripts/aws-bootstrap.sh` and `bash scripts/deploy-aws.sh`, set the GitHub variable `SITE_URL` to the new address, run `bash scripts/build-assistant.sh` and apply `infra/monitoring`, then turn the workflows back on with `gh workflow enable pipeline.yml` and `gh workflow enable uptime.yml`. The site gets a new address and an empty database.
 
 Everything runs in `ap-south-1` (Mumbai). In the commands, replace `SITE_URL` with the site's address.
 
