@@ -7,3 +7,4 @@ Dockerfile    text eol=lf
 .env.example  text eol=lf
 *.tf          text eol=lf
 *.hcl         text eol=lf
+*.yml         text eol=lf

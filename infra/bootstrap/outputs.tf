@@ -3,6 +3,11 @@ output "ecr_repository_url" {
   value       = aws_ecr_repository.backend.repository_url
 }
 
+output "github_deploy_role_arn" {
+  description = "Role GitHub Actions assumes to deploy"
+  value       = aws_iam_role.github_deploy.arn
+}
+
 output "region" {
   description = "AWS region of the foundation resources"
   value       = var.region

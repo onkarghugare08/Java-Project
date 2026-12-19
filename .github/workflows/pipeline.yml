@@ -1,0 +1,98 @@
+# Every pull request and push: test. Every push to main that passes: deploy to AWS.
+#   app    build both images (unit tests run inside), start the stack, smoke test, Trivy scan
+#   infra  terraform fmt + validate, static path check
+#   deploy scripts/deploy-aws.sh, the same script used by hand, then smoke test the live site
+# No AWS keys are stored in GitHub: the deploy job gets temporary credentials through OIDC.
+name: pipeline
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+    paths-ignore: ["**.md", "docs/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    name: Build, test, scan
+    runs-on: ubuntu-24.04-arm # same CPU type as the Lambda function
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build images (unit tests run here)
+        run: docker compose build
+      - name: Start the stack
+        run: docker compose up -d --no-build --wait
+      - name: Smoke test
+        run: bash tests/smoke-test.sh
+      - name: Vulnerability scan
+        run: bash tests/scan.sh
+      - name: Container logs
+        if: failure()
+        run: docker compose logs --tail 200
+
+  infra:
+    name: Check Terraform
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.5
+      - name: Format
+        run: terraform fmt -check -recursive -diff infra
+      - name: Validate
+        run: |
+          for stack in bootstrap live; do
+            terraform -chdir=infra/$stack init -backend=false -input=false -lockfile=readonly
+            terraform -chdir=infra/$stack validate
+          done
+      - name: Static paths match CloudFront
+        run: bash tests/check-static-paths.sh
+
+  deploy:
+    name: Deploy to AWS
+    needs: [app, infra]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 30
+    concurrency: # one deployment at a time; never stop one half-way
+      group: deploy-prod
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # ask GitHub for the OIDC token
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: aws-actions/configure-aws-credentials@789683517d297d8e6dae7a179e3ab5483a61a739 # v6.3.3
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: 1.16.5
+          terraform_wrapper: false # the script reads "terraform output" directly
+      - name: Terraform backend settings
+        env:
+          BUCKET: ${{ vars.TF_STATE_BUCKET }}
+          REGION: ${{ vars.AWS_REGION }}
+        run: |
+          printf 'bucket = "%s"\nregion = "%s"\n' "$BUCKET" "$REGION" | tee infra/live/backend.hcl > infra/bootstrap/backend.hcl
+          printf 'key = "bootstrap/terraform.tfstate"\nencrypt = true\n' >> infra/bootstrap/backend.hcl
+      - name: Deploy
+        env:
+          AUTO_APPROVE: "1"
+          TF_IN_AUTOMATION: "1"
+          TF_VAR_admin_email: ${{ secrets.ADMIN_EMAIL }}
+          TF_VAR_admin_password_hash: ${{ secrets.ADMIN_PASSWORD_HASH }}
+        run: bash scripts/deploy-aws.sh

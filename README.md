@@ -1,5 +1,7 @@
 # Save Poor: food and clothes donation platform
 
+[![pipeline](https://github.com/onkarghugare08/Java-Project/actions/workflows/pipeline.yml/badge.svg)](https://github.com/onkarghugare08/Java-Project/actions/workflows/pipeline.yml)
+
 ![Java](https://img.shields.io/badge/Java-8%2B-orange) ![Servlets/JSP](https://img.shields.io/badge/Servlets%20%2F%20JSP-3.1-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12%2B-336791) ![Tomcat](https://img.shields.io/badge/Tomcat-9-yellow)
 
 A web app for a small NGO in Gadhinglaj. Donors list spare food and clothes and book a pickup, and NGO staff manage pickups from a dashboard.
@@ -32,6 +34,8 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 | Configuration kept out of the code | `WEB-INF/web.xml`, overridden by environment variables in Docker |
 | Unit and end-to-end testing | `backend/src/test/java/ngo/`, `tests/smoke-test.sh` |
 | Container security scanning | `tests/scan.sh` (Trivy) |
+| CI/CD with no stored cloud keys | `.github/workflows/pipeline.yml`, `infra/bootstrap/github.tf` (GitHub OIDC, scoped deploy role) |
+| Infrastructure as code | `infra/` (Terraform: Lambda, RDS, S3, CloudFront) |
 | Containerised services and networking | `frontend/`, `backend/`, `database/` (one Dockerfile each), `compose.yaml` |
 
 ## Features
@@ -205,9 +209,26 @@ Check the database settings in `backend/src/main/webapp/WEB-INF/web.xml` (defaul
 
 Last scan: **no HIGH or CRITICAL findings** in `ngo-frontend`, `ngo-backend`, the Java dependencies or the Dockerfiles. Both images apply OS security updates when they're built. The official `postgres:17-alpine` image is reported separately: its findings are in `gosu` (used only at container start to drop root) and BusyBox `wget` (not used), and they clear when the image is updated upstream.
 
+## CI/CD pipeline
+
+Every push to `main` is tested and, if everything passes, deployed to AWS by GitHub Actions. Pull requests run the same tests but never deploy.
+
+```mermaid
+flowchart LR
+    P[git push] --> A[Build images<br/>unit tests, smoke test, Trivy]
+    P --> B[Terraform checks<br/>fmt, validate, static paths]
+    A --> D[Deploy<br/>scripts/deploy-aws.sh]
+    B --> D
+    D --> E[Smoke test<br/>on the live site]
+```
+
+- **No AWS keys in GitHub.** The deploy job exchanges a short-lived GitHub token for temporary AWS credentials (OIDC). Only workflows on `main` of this repository can do that.
+- **Limited deploy role.** It can ship the backend, the static files and CloudFront changes. IAM, the network and the database are read-only to it, so changes to those are applied by hand with `bash scripts/deploy-aws.sh`.
+- **Rolling back:** `git revert <commit>` and push.
+
 ## Workflow
 
-How a change goes from code to a running site:
+The same steps by hand:
 
 ```mermaid
 flowchart LR
@@ -252,7 +273,6 @@ With Docker, set these in `.env` instead: each setting has an environment variab
 ## What I'd build next
 
 - Integration tests for each servlet against a throwaway PostgreSQL (Testcontainers)
-- A GitHub Actions pipeline that runs `scripts/release.sh` on every push to `main`
 - A JSON API in the backend, so the frontend could become a standalone single-page app
 - A live deployment with a real payment gateway in place of demo mode
 
