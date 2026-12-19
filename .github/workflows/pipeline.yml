@@ -1,5 +1,6 @@
 # Every pull request and push: test. Every push to main that passes: deploy to AWS.
-#   app    build both images (unit tests run inside), start the stack, smoke test, Trivy scan
+#   app    build both images (unit tests run inside), start the stack, smoke test, Trivy scan;
+#          on both CPU types, each scanning the images that really ship for that CPU
 #   infra  terraform fmt + validate, static path check
 #   deploy scripts/deploy-aws.sh, the same script used by hand, then smoke test the live site
 # No AWS keys are stored in GitHub: the deploy job gets temporary credentials through OIDC.
@@ -17,8 +18,18 @@ permissions:
 
 jobs:
   app:
-    name: Build, test, scan
-    runs-on: ubuntu-24.04-arm # same CPU type as the Lambda function
+    name: Build, test, scan (${{ matrix.cpu }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - cpu: amd64 # the Docker Hub images
+            runner: ubuntu-24.04
+            images: ngo-frontend ngo-backend
+          - cpu: arm64 # the Lambda image; on AWS the frontend's files are in S3, not in a container
+            runner: ubuntu-24.04-arm
+            images: ngo-backend
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -31,6 +42,8 @@ jobs:
       - name: Smoke test
         run: bash tests/smoke-test.sh
       - name: Vulnerability scan
+        env:
+          IMAGES: ${{ matrix.images }}
         run: bash tests/scan.sh
       - name: Container logs
         if: failure()

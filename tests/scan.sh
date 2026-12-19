@@ -2,6 +2,7 @@
 # Vulnerability scan with Trivy (runs in Docker, nothing to install).
 #   docker compose build && bash tests/scan.sh
 # Fails (exit 1) if our own images or code have a HIGH or CRITICAL finding.
+# IMAGES="ngo-backend" limits which of our images are scanned (default: both).
 # postgres:17-alpine is the official image, used unchanged: it is reported, not enforced.
 export MSYS_NO_PATHCONV=1
 cd "$(dirname "$0")/.."
@@ -11,7 +12,8 @@ OPTS="--quiet --timeout 20m --severity HIGH,CRITICAL --java-db-repository ghcr.i
 status=0
 
 USER_NS=${DOCKERHUB_USER:-onkar1817}; TAG=${TAG:-latest}
-for image in "$USER_NS/ngo-frontend:$TAG" "$USER_NS/ngo-backend:$TAG"; do
+for name in ${IMAGES:-ngo-frontend ngo-backend}; do
+    image="$USER_NS/$name:$TAG"
     echo "== $image"
     $TRIVY image $OPTS --scanners vuln,secret --exit-code 1 "$image" || status=1
 done
