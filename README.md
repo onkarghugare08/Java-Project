@@ -265,6 +265,7 @@ flowchart LR
 ### Monitoring
 
 - **Budget and alarms** (`infra/monitoring`, Terraform): emails for a $20 monthly budget, backend errors, throttling, and database outage, CPU and storage. The [runbook](docs/runbook.md) says what to do for each one. It is applied by hand, so the pipeline can't switch off its own alarms.
+- **Incident assistant** (`assistant/`): when an alarm fires, a read-only Lambda function emails the error logs, metrics, database status, recent deploys and the runbook's advice, with secrets and personal data removed. It can also have Claude write the diagnosis; that option is off by default because it costs money per report.
 - **Uptime check** (`.github/workflows/uptime.yml`): opens the live site from outside AWS every 15 minutes.
 
 ## Releasing the Docker Hub images
