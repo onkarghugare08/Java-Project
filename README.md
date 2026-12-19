@@ -16,6 +16,7 @@ Built with Java Servlets, JSP and PostgreSQL, running on AWS. Terraform builds t
 
 ## At a glance
 
+- **The whole workflow in one place:** from setup to code, deploy, visitor and incident (see [How it works, start to finish](#how-it-works-start-to-finish))
 - **Runs on AWS without servers to manage:** CloudFront, S3, Lambda (container image) and a private RDS PostgreSQL database, all defined in Terraform (see [Running on AWS](#running-on-aws))
 - **Automatic, keyless deployments:** every push to `main` is tested, scanned and deployed with short-lived credentials (see [CI/CD pipeline](#cicd-pipeline))
 - **Monitored:** a budget, six alarms, an outside uptime check and a [runbook](docs/runbook.md)
@@ -43,6 +44,89 @@ Built with Java Servlets, JSP and PostgreSQL, running on AWS. Terraform builds t
 | Infrastructure as code | `infra/` (Terraform: Lambda, RDS, S3, CloudFront) |
 | Monitoring and incident response | `infra/monitoring/`, `.github/workflows/uptime.yml`, `docs/runbook.md` |
 | Containerised services and networking | `frontend/`, `backend/` (one Dockerfile each), `compose.yaml` |
+
+## How it works, start to finish
+
+```mermaid
+flowchart TD
+    subgraph one [1. Set up once]
+        T[Terraform] --> AWS[AWS: network, database,<br/>Lambda, S3, CloudFront]
+    end
+    subgraph two [2. Every code change]
+        G[git push] --> CI[GitHub Actions:<br/>build, test, scan]
+        CI -->|all passed| DEP[Deploy and test<br/>the live site]
+    end
+    subgraph three [3. Every visitor]
+        U[Browser] --> CF[CloudFront]
+        CF --> APP[Backend on Lambda]
+        APP --> DB[(PostgreSQL)]
+    end
+    subgraph four [4. When something breaks]
+        AL[Alarm] --> R[Incident report<br/>by email]
+        R --> FIX[Runbook: fix or roll back]
+    end
+    AWS --> G
+    DEP --> U
+    APP -.-> AL
+    FIX -.-> G
+```
+
+### 1. Set up once
+
+| Step | Command | Result |
+|---|---|---|
+| 1 | `bash scripts/aws-bootstrap.sh` | Storage for the Terraform state, a private image repository, and the role GitHub uses to deploy |
+| 2 | `bash scripts/deploy-aws.sh` | The whole site: network, database, backend, static files and CloudFront |
+| 3 | Add the repository's variables and secrets on GitHub | Automatic deployments work from now on |
+| 4 | `bash scripts/build-assistant.sh`, then `terraform apply` in `infra/monitoring` | Budget, alarms and the incident assistant |
+
+Each step shows its plan and asks before it creates anything. To try the app without AWS, see [Run it locally](#run-it-locally).
+
+### 2. From code to the live site
+
+1. A change is pushed to `main`.
+2. GitHub Actions builds the Docker images; the unit tests run inside the build.
+3. It starts the full stack, runs the smoke test like a real visitor, and scans for vulnerabilities. The Terraform code is checked at the same time.
+4. If anything fails, it stops here and the live site stays as it was.
+5. If everything passes, it gets temporary AWS credentials, pushes the backend image to ECR and updates Lambda with Terraform.
+6. It uploads the static files to S3 and refreshes CloudFront.
+7. When the new backend starts, Flyway applies any new database changes.
+8. The smoke test runs again, this time on the live site.
+
+Details: [CI/CD pipeline](#cicd-pipeline).
+
+### 3. From a visitor to the database
+
+1. The browser opens the site through CloudFront, over HTTPS.
+2. CloudFront answers CSS, images and static pages from S3. It sends pages and forms to the backend on Lambda, with a secret header.
+3. `AuthFilter` checks every request: did it come through CloudFront, is the form's CSRF token valid, and is this person allowed here?
+4. A servlet checks the input and reads or writes PostgreSQL. A JSP page shows the result.
+
+**A donation, as an example:**
+
+```mermaid
+sequenceDiagram
+    actor Donor
+    participant App as Website
+    participant DB as PostgreSQL
+    actor Staff as NGO staff
+    Donor->>App: Create an account and sign in
+    App->>DB: Save the account (hashed password)
+    Donor->>App: List spare food or clothes
+    App->>DB: Save the listing
+    Donor->>App: Book a pickup date and time
+    App->>DB: Save the pickup
+    Staff->>App: Sign in and open the dashboard
+    App->>DB: Read listings and pickups
+    App-->>Staff: Donor, address, date and phone link
+    Staff->>Donor: Call and collect the donation
+```
+
+### 4. When something breaks
+
+1. CloudWatch raises an alarm, for example when the backend crashes or the database stops. A separate check opens the site from outside AWS every 15 minutes.
+2. The incident assistant collects the error logs, metrics, database status and recent deploys, and emails them with the advice for that alarm.
+3. The [runbook](docs/runbook.md) has the exact commands. A bad change is undone with `git revert` and a push, which goes through the same pipeline.
 
 ## Features
 
