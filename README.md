@@ -342,6 +342,10 @@ flowchart LR
     D --> E[Smoke test<br/>on the live site]
 ```
 
+A real run, from push to live in about 5 minutes ([see all runs](https://github.com/onkarghugare08/Java-Project/actions/workflows/pipeline.yml)):
+
+![Pipeline run on GitHub Actions: build, test and scan on two CPU types, Terraform checks, then deploy to AWS](docs/screenshots/pipeline.png)
+
 - **No AWS keys in GitHub.** The deploy job exchanges a short-lived GitHub token for temporary AWS credentials (OIDC). Only workflows on `main` of this repository can do that.
 - **Limited deploy role.** It can ship the backend, the static files and CloudFront changes. IAM, the network and the database are read-only to it, so changes to those are applied by hand with `bash scripts/deploy-aws.sh`.
 - **Rolling back:** `git revert <commit>` and push.
