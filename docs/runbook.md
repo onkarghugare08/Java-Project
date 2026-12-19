@@ -35,6 +35,14 @@ If it broke right after a deploy, [roll back](#roll-back) first and investigate 
 
 Alarms send a second email when they recover.
 
+### The AI report
+
+When an alarm fires, a second email called "AI report" follows with the likely cause and next steps. It is written by Claude from the logs, metrics, recent deploys and this runbook. Treat it as a hint and check it before acting on it.
+
+- **"Evidence (AI unavailable)"** means Claude couldn't be reached; the email holds the raw evidence instead. See why with `aws logs tail /aws/lambda/ngo-prod-assistant --since 1h`.
+- **No second email:** the daily limit (10 reports) may be used up. The alarm emails themselves have no limit.
+- **After changing this runbook or `assistant/`**, update the assistant: `bash scripts/build-assistant.sh && terraform -chdir=infra/monitoring apply`.
+
 ## Roll back
 
 **Normal way** (about 5 minutes, goes through all tests):
@@ -68,7 +76,8 @@ Neither way undoes database migrations. Fix a bad migration with a new one; neve
 
 ```bash
 bash scripts/deploy-aws.sh                     # app, network, database: shows the plan and asks first
-terraform -chdir=infra/monitoring apply        # budget and alarms
+bash scripts/build-assistant.sh                # needed before the next line
+terraform -chdir=infra/monitoring apply        # budget, alarms and AI assistant
 ```
 
 Stop if the plan says the database will be **destroyed** or **replaced**: deletion protection is off, and the data would be lost.

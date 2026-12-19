@@ -1,7 +1,7 @@
 # Every pull request and push: test. Every push to main that passes: deploy to AWS.
 #   app    build both images (unit tests run inside), start the stack, smoke test, Trivy scan;
 #          on both CPU types, each scanning the images that really ship for that CPU
-#   infra  terraform fmt + validate, static path check
+#   infra  terraform fmt + validate, static path check, AI assistant tests
 #   deploy scripts/deploy-aws.sh, the same script used by hand, then smoke test the live site
 # No AWS keys are stored in GitHub: the deploy job gets temporary credentials through OIDC.
 name: pipeline
@@ -50,7 +50,7 @@ jobs:
         run: docker compose logs --tail 200
 
   infra:
-    name: Check Terraform
+    name: Check Terraform and assistant
     runs-on: ubuntu-24.04-arm
     timeout-minutes: 10
     steps:
@@ -70,6 +70,8 @@ jobs:
           done
       - name: Static paths match CloudFront
         run: bash tests/check-static-paths.sh
+      - name: AI incident assistant tests
+        run: docker build -f assistant/Dockerfile.test assistant
 
   deploy:
     name: Deploy to AWS

@@ -10,3 +10,7 @@ nbproject/
 
 # Docker settings with real passwords
 .env
+
+# AI incident assistant package
+assistant/build/
+__pycache__/

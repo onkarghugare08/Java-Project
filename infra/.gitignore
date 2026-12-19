@@ -7,3 +7,4 @@ terraform.tfvars
 backend.hcl
 .staff-password.txt
 *_override.tf
+assistant.zip

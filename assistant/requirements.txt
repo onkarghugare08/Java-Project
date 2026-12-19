@@ -1,0 +1,2 @@
+# boto3 comes with the Lambda Python runtime.
+anthropic==2.23.0

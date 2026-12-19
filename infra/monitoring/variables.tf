@@ -4,6 +4,29 @@ variable "alert_email" {
   sensitive   = true
 }
 
+variable "assistant_daily_limit" {
+  description = "Most AI reports per day (UTC), to cap the cost of an alarm storm"
+  type        = number
+  default     = 10
+}
+
+variable "assistant_provider" {
+  description = "Where the assistant calls Claude: anthropic (API key in SSM) or bedrock (needs a Bedrock quota)"
+  type        = string
+  default     = "anthropic"
+
+  validation {
+    condition     = contains(["anthropic", "bedrock"], var.assistant_provider)
+    error_message = "Provider must be anthropic or bedrock."
+  }
+}
+
+variable "github_repository" {
+  description = "Public repository whose recent commits the assistant reads"
+  type        = string
+  default     = "onkarghugare08/Java-Project"
+}
+
 variable "monthly_budget_usd" {
   description = "Monthly AWS budget for the whole account, in US dollars"
   type        = number
