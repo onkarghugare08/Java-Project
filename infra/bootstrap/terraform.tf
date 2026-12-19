@@ -9,5 +9,7 @@ terraform {
   }
 
   # First run uses local state; scripts/aws-bootstrap.sh then moves it into the
-  # bucket this stack creates (key bootstrap/terraform.tfstate).
+  # bucket this stack creates. Settings come from backend.hcl (made by the script); without
+  # this block Terraform ignores backend.hcl and silently keeps using local state.
+  backend "s3" {}
 }

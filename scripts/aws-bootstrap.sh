@@ -21,6 +21,12 @@ if [ ! -f "$B/backend.hcl" ]; then
         "$BUCKET" "$REGION" > "$B/backend.hcl"
     echo "== moving bootstrap state into s3://$BUCKET"
     terraform -chdir=$B init -input=false -migrate-state -force-copy -backend-config=backend.hcl >/dev/null
+    # Delete the local copy only once the state is really in S3.
+    if ! aws s3api head-object --region "$REGION" --bucket "$BUCKET" --key bootstrap/terraform.tfstate >/dev/null \
+        || [ "$(terraform -chdir=$B output -raw state_bucket)" != "$BUCKET" ]; then
+        rm -f "$B/backend.hcl"
+        echo "State did not reach s3://$BUCKET; local state kept in $B/terraform.tfstate" >&2; exit 1
+    fi
     rm -f "$B/terraform.tfstate" "$B/terraform.tfstate.backup"
 else
     terraform -chdir=$B init -input=false -backend-config=backend.hcl >/dev/null
