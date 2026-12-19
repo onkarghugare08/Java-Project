@@ -2,23 +2,28 @@
 
 [![pipeline](https://github.com/onkarghugare08/Java-Project/actions/workflows/pipeline.yml/badge.svg)](https://github.com/onkarghugare08/Java-Project/actions/workflows/pipeline.yml)
 
-![Java](https://img.shields.io/badge/Java-8%2B-orange) ![Servlets/JSP](https://img.shields.io/badge/Servlets%20%2F%20JSP-3.1-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-12%2B-336791) ![Tomcat](https://img.shields.io/badge/Tomcat-9-yellow)
+![Java](https://img.shields.io/badge/Java-17-orange) ![Servlets/JSP](https://img.shields.io/badge/Servlets%20%2F%20JSP-3.1-blue) ![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-336791) ![Tomcat](https://img.shields.io/badge/Tomcat-9-yellow) ![Terraform](https://img.shields.io/badge/Terraform-AWS-7B42BC) ![AWS](https://img.shields.io/badge/AWS-Lambda%20%7C%20RDS%20%7C%20CloudFront-FF9900)
 
 A web app for a small NGO in Gadhinglaj. Donors list spare food and clothes and book a pickup, and NGO staff manage pickups from a dashboard.
 
-Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
+Built with Java Servlets, JSP and PostgreSQL, running on AWS. Terraform builds the infrastructure, and GitHub Actions tests and deploys every push.
 
-> **Portfolio project.** This is not a live service. Payments run in demo mode, and no real money is taken.
+### [Open the live site](https://dzjjpgevarpbe.cloudfront.net)
+
+> **Portfolio project.** Please don't enter real personal details. Payments run in demo mode, and no real money is taken. The first page can take a few seconds while the backend wakes up.
 
 ![Home page](docs/screenshots/home.png)
 
 ## At a glance
 
-- **Full-stack Java web app:** 17 servlets and helper classes, 24 JSP pages and 8 PostgreSQL tables
+- **Runs on AWS without servers to manage:** CloudFront, S3, Lambda (container image) and a private RDS PostgreSQL database, all defined in Terraform (see [Running on AWS](#running-on-aws))
+- **Automatic, keyless deployments:** every push to `main` is tested, scanned and deployed with short-lived credentials (see [CI/CD pipeline](#cicd-pipeline))
+- **Monitored:** a budget, six alarms, an outside uptime check and a [runbook](docs/runbook.md)
+- **Full-stack Java web app:** 18 servlets and helper classes, 24 JSP pages and 8 PostgreSQL tables
 - **Two roles with separate dashboards:** donors manage their own listings, and staff manage every donation, pickup and payment
 - **Built with security in mind:** a deny-by-default auth filter, PBKDF2 password hashing, CSRF tokens, prepared statements, escaped output and security headers (see [Security](#security))
 - **Migrated from MySQL to PostgreSQL** and given a redesigned interface
-- **Separate frontend, backend and database services:** each has its own folder and Dockerfile, they run on isolated networks, and one command starts them all (see [Architecture](#architecture))
+- **Separate frontend, backend and database services:** they run on isolated networks, and one command starts them all (see [Architecture](#architecture))
 - **No frameworks:** routing, sessions, auth and database access are written directly against the Servlet API and JDBC, so they show how a Java web app works without Spring
 
 ## What this project shows
@@ -29,14 +34,15 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 | Sessions, CSRF tokens and flash messages | `backend/src/main/java/ngo/Auth.java` |
 | Access control through a servlet filter | `backend/src/main/java/ngo/AuthFilter.java` |
 | Secure password storage | `backend/src/main/java/ngo/Passwords.java` (PBKDF2-HMAC-SHA256, salted) |
-| JDBC and SQL schema design | `backend/src/main/java/ngo/Db.java`, `database/init/01-schema.sql` |
+| JDBC and SQL schema design | `backend/src/main/java/ngo/Db.java`, `backend/src/main/resources/db/migration/` |
 | Server-rendered UI with shared layout fragments | `backend/src/main/webapp/*.jsp`, `WEB-INF/jspf/` |
 | Configuration kept out of the code | `WEB-INF/web.xml`, overridden by environment variables in Docker |
 | Unit and end-to-end testing | `backend/src/test/java/ngo/`, `tests/smoke-test.sh` |
 | Container security scanning | `tests/scan.sh` (Trivy) |
 | CI/CD with no stored cloud keys | `.github/workflows/pipeline.yml`, `infra/bootstrap/github.tf` (GitHub OIDC, scoped deploy role) |
 | Infrastructure as code | `infra/` (Terraform: Lambda, RDS, S3, CloudFront) |
-| Containerised services and networking | `frontend/`, `backend/`, `database/` (one Dockerfile each), `compose.yaml` |
+| Monitoring and incident response | `infra/monitoring/`, `.github/workflows/uptime.yml`, `docs/runbook.md` |
+| Containerised services and networking | `frontend/`, `backend/` (one Dockerfile each), `compose.yaml` |
 
 ## Features
 
@@ -66,7 +72,7 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 - **Access control:** a servlet filter checks every request. Staff pages need a staff sign-in and donor pages a donor sign-in, and anything not listed is denied by default. Donors can only change their own rows.
 - **SQL injection:** every query uses a `PreparedStatement`.
 - **Passwords:** stored as PBKDF2-HMAC-SHA256 hashes with a random salt and 120,000 iterations. Older plain-text passwords are upgraded to a hash the next time the user signs in.
-- **Staff login:** the staff account is stored in `web.xml` as a hash, not in the code.
+- **Staff login:** the staff password is stored only as a hash. The live site uses its own private one, not the demo login below.
 - **Forms:** every form carries a CSRF token. Signing in starts a new session, which prevents session fixation.
 - **Output and headers:** HTML output is escaped, and the app sends security headers (`X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`). Signed-in pages are marked `no-store` so browsers don't cache them.
 - **Errors:** missing pages and server errors show a friendly error page instead of a stack trace.
@@ -75,15 +81,19 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 
 | Layer | Technology |
 |---|---|
-| Backend | Java 8+, Servlets 3.1 / JSP (`javax.servlet`) |
+| Backend | Java 17, Servlets 3.1 / JSP (`javax.servlet`) |
 | Server | Apache Tomcat 9. Tomcat 10+ uses `jakarta.*` and won't run this app. |
-| Database | PostgreSQL 17 (12+ works) via JDBC (`org.postgresql:postgresql` 42.7.15) |
+| Database | PostgreSQL 17 via JDBC; tables are created and upgraded by Flyway |
 | Build | Maven (`backend/pom.xml`) builds the WAR |
 | Frontend | JSP, plain CSS and a little JavaScript; fonts: Bricolage Grotesque and Hind |
 | Containers | Docker Compose: frontend (Nginx), backend (Tomcat 9), database (PostgreSQL 17) |
+| Cloud | AWS: CloudFront, S3, Lambda, RDS, ECR, CloudWatch, SNS, Budgets |
+| Infrastructure and CI/CD | Terraform, GitHub Actions, Trivy |
 | IDE | Any Maven-aware IDE (NetBeans, IntelliJ, VS Code); none is needed to build it |
 
 ## Architecture
+
+On a laptop, Docker Compose runs the same backend image that AWS runs:
 
 ```
  Browser
@@ -113,7 +123,27 @@ Built with Java Servlets, JSP and PostgreSQL, with no frontend framework.
 - Tomcat trusts `X-Forwarded-For` / `X-Forwarded-Proto` from Nginx, so it sees the real client IP and is ready for HTTPS.
 - The JSP pages stay in the backend because Tomcat renders them on the server; the frontend owns everything static.
 
-### Ready for AWS Lambda
+### Running on AWS
+
+```mermaid
+flowchart LR
+    U[Browser] -->|HTTPS| CF[CloudFront]
+    CF -->|CSS, JS, images, static pages| S3[(S3 bucket<br/>private)]
+    CF -->|pages and forms<br/>+ secret header| L[Lambda<br/>Tomcat 9 container]
+    subgraph VPC [Private network, no internet access]
+        L --> DB[(RDS<br/>PostgreSQL 17)]
+    end
+    ECR[ECR<br/>backend images] -.-> L
+    L -.-> CW[CloudWatch<br/>logs and alarms]
+    CW -.-> E[Email through SNS]
+```
+
+- **Private by default:** the database has no public address and accepts connections only from the backend. The S3 bucket can be read only by CloudFront.
+- **One way in:** the backend refuses any request without a secret header that CloudFront adds.
+- **Small bill:** no NAT gateway, load balancer or always-on server. The database is nearly all of the cost, about $18 a month without AWS credits.
+- **Terraform in three stacks:** `infra/bootstrap` (state bucket, image repository, deploy role), `infra/live` (the site) and `infra/monitoring` (budget and alarms). State is kept in S3 with locking.
+
+### One image for Docker and Lambda
 
 The backend image runs unchanged on AWS Lambda (through the [Lambda Web Adapter](https://github.com/aws/aws-lambda-web-adapter)), and locally under the same rules, so problems show up on the laptop first:
 
@@ -139,16 +169,22 @@ backend/                  Java web app, served by Tomcat 9
   src/main/webapp/        JSP pages
     WEB-INF/web.xml       settings: database, staff login, UPI, stories
     WEB-INF/jspf/         shared page parts (head, sidebars, messages)
-database/                 PostgreSQL (official postgres:17-alpine image)
-  init/01-schema.sql      schema, loaded on first start
-  init/02-sessions.sql    login sessions table
-  mysql-legacy/           old MySQL scripts, kept only for migrating old data
+  src/main/resources/db/migration/   database tables, created and upgraded by Flyway
+infra/                    Terraform for AWS
+  bootstrap/              state bucket, image repository, GitHub deploy role
+  live/                   the site, built from modules/ (network, database, backend, edge)
+  monitoring/             budget and alarms
+.github/workflows/        pipeline.yml (test and deploy), uptime.yml
+database/mysql-legacy/    old MySQL scripts, kept only for migrating old data
 backend/src/test/java/    JUnit 5 + Mockito unit tests
 tests/smoke-test.sh       end-to-end test against the running stack
 tests/scan.sh             Trivy vulnerability scan
 scripts/release.sh        build, test, scan and push the images to Docker Hub
+scripts/aws-bootstrap.sh  one-time AWS setup
+scripts/deploy-aws.sh     deploy to AWS (the pipeline runs this too)
 compose.yaml              runs the three services together
 .env.example              settings for Docker (copy to .env)
+docs/runbook.md           what to do when something breaks
 docs/screenshots/
 ```
 
@@ -180,17 +216,17 @@ docker compose up -d --build  # also runs the unit tests
 
 ### Without Docker
 
-You need **JDK 8 or newer**, **Maven**, **Tomcat 9** and **PostgreSQL 12 or newer**.
+You need **JDK 17 or newer**, **Maven**, **Tomcat 9** and **PostgreSQL 17**.
 
 ```bash
-psql -U postgres -f database/init/01-schema.sql   # 1. create the database
+createdb -U postgres ngo_system                   # 1. empty database; the app creates the tables
 mvn -f backend/pom.xml package                    # 2. build backend/target/ROOT.war
 cp -r backend/target/ROOT "$CATALINA_HOME/webapps/ROOT"
 cp -r frontend/public/* "$CATALINA_HOME/webapps/ROOT/"   # 3. add the static files
 ```
 Check the database settings in `backend/src/main/webapp/WEB-INF/web.xml` (default: `localhost:5432`, user and password `postgres`), start Tomcat and open <http://localhost:8080>.
 
-### Sign in
+### Sign in (local copy)
 - **Donor:** click **Start donating** to create an account.
 - **Staff:** use the **Staff sign in** link in the footer. The demo account is `admin@gmail.com` with password `1234`. Change it before putting the site anywhere public:
   ```bash
@@ -203,7 +239,7 @@ Check the database settings in `backend/src/main/webapp/WEB-INF/web.xml` (defaul
 
 | What | How | Covers |
 |---|---|---|
-| Unit tests (35) | Run on every backend image build; a failure stops the build. Without Docker: `mvn -f backend/pom.xml test` | Password hashing, CSRF tokens, sessions and roles, the access rules in `AuthFilter`, settings from environment variables, YouTube link parsing |
+| Unit tests (39) | Run on every backend image build; a failure stops the build. Without Docker: `mvn -f backend/pom.xml test` | Password hashing, CSRF tokens, sessions and roles, the access rules in `AuthFilter`, settings from environment variables, YouTube link parsing |
 | Smoke test (18 checks) | `bash tests/smoke-test.sh` with the stack running | Static files from the frontend, pages through the proxy, sign-in redirects, CSRF refusal, register and sign in as a donor, network isolation |
 | Vulnerability scan | `docker compose build && bash tests/scan.sh` | OS packages, Java libraries, secrets and Dockerfile mistakes, using [Trivy](https://trivy.dev) |
 
@@ -228,12 +264,12 @@ flowchart LR
 
 ### Monitoring
 
-- **Budget and alarms** (`infra/monitoring`, Terraform): emails for a $20 monthly budget, backend errors, throttling, and database outage, CPU and storage. It is applied by hand, so the pipeline can't switch off its own alarms.
+- **Budget and alarms** (`infra/monitoring`, Terraform): emails for a $20 monthly budget, backend errors, throttling, and database outage, CPU and storage. The [runbook](docs/runbook.md) says what to do for each one. It is applied by hand, so the pipeline can't switch off its own alarms.
 - **Uptime check** (`.github/workflows/uptime.yml`): opens the live site from outside AWS every 15 minutes.
 
-## Workflow
+## Releasing the Docker Hub images
 
-The same steps by hand:
+The pipeline deploys to AWS. The public Docker Hub images are released by hand:
 
 ```mermaid
 flowchart LR
@@ -243,25 +279,23 @@ flowchart LR
     D --> E[Smoke test<br/>tests/smoke-test.sh]
     E --> F[Security scan<br/>tests/scan.sh - Trivy]
     F --> G[Push to Docker Hub<br/>:commit + :latest]
-    G --> H[Push code to GitHub]
     G --> I[Anyone runs it<br/>docker compose pull + up]
 ```
 
 | Step | Command | What happens |
 |---|---|---|
 | 1. Code | edit `backend/` or `frontend/` | Java and JSP go in the backend; CSS, JS, images and static pages in the frontend |
-| 2. Unit tests | `docker compose build backend` | Maven runs 35 tests inside the build; a failure stops it |
+| 2. Unit tests | `docker compose build backend` | Maven runs 39 tests inside the build; a failure stops it |
 | 3. Build | `docker compose build` | Makes `onkar1817/ngo-frontend` and `onkar1817/ngo-backend` |
 | 4. Run | `docker compose up -d` | Starts frontend, backend and `postgres:17-alpine`, each after the one behind it is healthy |
 | 5. Smoke test | `bash tests/smoke-test.sh` | 18 end-to-end checks through the real stack |
 | 6. Scan | `bash tests/scan.sh` | Trivy fails on any HIGH or CRITICAL finding in our images or code |
 | 7. Release | `bash scripts/release.sh` | Runs steps 3 to 6, then pushes both images to Docker Hub as `:<git commit>` and `:latest` |
-| 8. Publish code | `git push` | Code and README on GitHub |
-| 9. Deploy | `docker compose pull && docker compose up -d --no-build` | Any machine with Docker runs the released images |
+| 8. Run | `docker compose pull && docker compose up -d --no-build` | Any machine with Docker runs the released images |
 
 **Rolling back:** every release is also tagged with its git commit, so an older version runs with `TAG=<commit> docker compose up -d --no-build`.
 
-**Releasing** needs `docker login` once. The images are built for `linux/amd64` (Intel and AMD machines). ARM servers such as AWS Graviton need a multi-platform build (`docker buildx`).
+**Releasing** needs `docker login` once. These images are for `linux/amd64` (Intel and AMD machines); the pipeline builds the ARM image that Lambda uses.
 
 ## Settings (`web.xml`)
 
@@ -279,7 +313,7 @@ With Docker, set these in `.env` instead: each setting has an environment variab
 
 - Integration tests for each servlet against a throwaway PostgreSQL (Testcontainers)
 - A JSON API in the backend, so the frontend could become a standalone single-page app
-- A live deployment with a real payment gateway in place of demo mode
+- A real payment gateway in place of demo mode
 
 ## Author
 
