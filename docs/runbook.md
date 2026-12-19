@@ -1,6 +1,10 @@
 # Runbook: what to do when something breaks
 
-For the live site, <https://dzjjpgevarpbe.cloudfront.net>. Everything runs in `ap-south-1` (Mumbai).
+> **The AWS deployment was deleted on 19 December 2026 to save cost.** The steps below apply once it is rebuilt.
+>
+> To rebuild it: run `bash scripts/deploy-aws.sh`, set the GitHub variable `SITE_URL` to the new address, run `bash scripts/build-assistant.sh` and apply `infra/monitoring`, then turn the workflows back on with `gh workflow enable pipeline.yml` and `gh workflow enable uptime.yml`. The site gets a new address and an empty database.
+
+Everything runs in `ap-south-1` (Mumbai). In the commands, replace `SITE_URL` with the site's address.
 
 Run the commands in Git Bash from the repository root, signed in to AWS. Once per terminal:
 
@@ -11,7 +15,7 @@ export AWS_REGION=ap-south-1 AWS_PAGER="" MSYS_NO_PATHCONV=1
 ## First five minutes
 
 ```bash
-curl -sS -o /dev/null -w '%{http_code} %{time_total}s\n' https://dzjjpgevarpbe.cloudfront.net/   # does it answer?
+curl -sS -o /dev/null -w '%{http_code} %{time_total}s\n' SITE_URL/   # does it answer?
 aws logs tail /aws/lambda/ngo-prod-backend --since 1h                                            # what does the app say?
 aws rds describe-db-instances --db-instance-identifier ngo-prod-db \
     --query 'DBInstances[0].DBInstanceStatus' --output text                                      # "available"?

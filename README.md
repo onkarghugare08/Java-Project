@@ -6,11 +6,11 @@
 
 A web app for a small NGO in Gadhinglaj. Donors list spare food and clothes and book a pickup, and NGO staff manage pickups from a dashboard.
 
-Built with Java Servlets, JSP and PostgreSQL, running on AWS. Terraform builds the infrastructure, and GitHub Actions tests and deploys every push.
+Built with Java Servlets, JSP and PostgreSQL, and designed to run on AWS. Terraform builds the infrastructure, and GitHub Actions tests and deploys every push while the deployment is on.
 
-### [Open the live site](https://dzjjpgevarpbe.cloudfront.net)
+> **The AWS deployment is switched off to save cost.** It ran on AWS in December 2026; the screenshots below are from it. You can [run the app locally](#run-it-locally) with Docker, or rebuild it on AWS with the Terraform code here.
 
-> **Portfolio project.** Please don't enter real personal details. Payments run in demo mode, and no real money is taken. The first page can take a few seconds while the backend wakes up.
+> **Portfolio project.** Please don't enter real personal details. Payments run in demo mode, and no real money is taken.
 
 ![Home page](docs/screenshots/home.png)
 
