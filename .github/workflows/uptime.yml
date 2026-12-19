@@ -1,0 +1,27 @@
+# Opens the live site from outside AWS every 15 minutes, so an outage is noticed even when
+# nobody visits (the CloudWatch alarms need traffic to see errors). GitHub emails the
+# repository owner when a run fails. GitHub may start runs late, and pauses schedules
+# after 60 days without repository activity.
+name: uptime
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Site answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Home page (backend) and stylesheet (S3)
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          for path in / /assets/css/savepoor.css; do
+            curl -fsS -o /dev/null --max-time 35 --retry 3 --retry-delay 10 --retry-all-errors \
+              -w "$path %{http_code} %{time_total}s\n" "${SITE_URL:?SITE_URL variable is not set}$path"
+          done

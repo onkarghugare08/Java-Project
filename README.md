@@ -226,6 +226,11 @@ flowchart LR
 - **Limited deploy role.** It can ship the backend, the static files and CloudFront changes. IAM, the network and the database are read-only to it, so changes to those are applied by hand with `bash scripts/deploy-aws.sh`.
 - **Rolling back:** `git revert <commit>` and push.
 
+### Monitoring
+
+- **Budget and alarms** (`infra/monitoring`, Terraform): emails for a $20 monthly budget, backend errors, throttling, and database outage, CPU and storage. It is applied by hand, so the pipeline can't switch off its own alarms.
+- **Uptime check** (`.github/workflows/uptime.yml`): opens the live site from outside AWS every 15 minutes.
+
 ## Workflow
 
 The same steps by hand:
